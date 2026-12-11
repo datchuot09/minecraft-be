@@ -13,10 +13,10 @@ Resource Pack thay đổi toàn diện **UI/UX** cho **Minecraft Bedrock Edition
   1. **Crystal Frosted Glass** *(Mặc định)*: Cân bằng hoàn hảo giữa độ trong suốt và độ dễ đọc.
   2. **Dark Smoked Glass**: Kính khói tối, độ tương phản cao (phù hợp khi chơi ban ngày/vùng tuyết sáng).
   3. **Ultra Clear Glass**: Siêu trong suốt, tối ưu tầm nhìn thế giới khi mở Pause/Inventory/Chat.
-- **HUD trong game được làm mới**:
-  - **Hotbar kính mờ** với khung chọn phát sáng xanh cyan (`selected_hotbar_slot`).
-  - **Thanh XP gradient Cyan → Mint** hiện đại.
-  - **Tim, Giáp & Crosshair** tối giản, sắc nét, có viền chống chói trên nền sáng.
+- **HUD trong game được làm mới hoàn toàn**:
+  - **Hotbar & Ô chứa đồ kính vát góc (Beveled Glass)** với viền hai tông màu Xanh-Tím (`Cyan → Violet`) và khung chọn phát sáng nổi bật (`selected_hotbar_slot`, `highlight_slot`).
+  - **Thanh XP chia 10 đốt gradient Cyan → Indigo → Violet** sắc nét.
+  - **Biểu tượng Tinh thể / Pha lê (Crystal Gems 18x18)**: Tinh thể **Ruby** (Máu), Tinh thể **Băng lục giác** (Giáp), Tinh thể **Hổ phách** (Đói) và Crosshair tối giản chống chói.
   - **Khung Chat & Tọa độ (Coordinates)** dạng thẻ kính bo tròn (`glass_pill` / `glass_card`) dễ đọc hơn hẳn khung đen mặc định.
 - **Màn hình chính, Menu tạm dừng, Kho đồ & Cài đặt**:
   - **Start Screen**: Thẻ menu kính nổi trên nền panorama 3D cùng dải ánh sáng cyan và badge phiên bản.
