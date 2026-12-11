@@ -1,0 +1,11 @@
+{
+  "namespace": "settings",
+
+  "settings_screen_base": {
+    "$screen_bg_content": "glass_common.glass_backdrop_tint"
+  },
+
+  "section_content_panels": {
+    "alpha": "$glass_panel_alpha"
+  }
+}

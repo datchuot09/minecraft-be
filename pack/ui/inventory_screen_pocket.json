@@ -1,0 +1,16 @@
+{
+  "namespace": "crafting_pocket",
+
+  "inventory_screen_pocket": {
+    "$screen_bg_content": "glass_common.glass_backdrop_tint"
+  },
+
+  "header_label": {
+    "color": "$glass_text_primary",
+    "shadow": true
+  },
+
+  "pocket_bg_panel": {
+    "alpha": "$glass_panel_alpha"
+  }
+}

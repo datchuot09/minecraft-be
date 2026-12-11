@@ -1,0 +1,29 @@
+{
+  "namespace": "pause",
+
+  "pause_screen": {
+    "$screen_bg_content": "glass_common.glass_backdrop_tint"
+  },
+
+  "menu_background": {
+    "texture": "textures/ui/glass_card",
+    "nineslice_size": 7,
+    "alpha": "$glass_panel_alpha"
+  },
+
+  "players_panel": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_front",
+        "value": [
+          {
+            "glass_players_bg@glass_common.glass_card_dark_bg": {
+              "layer": -1
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

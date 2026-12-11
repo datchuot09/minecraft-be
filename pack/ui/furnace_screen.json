@@ -1,0 +1,25 @@
+{
+  "namespace": "furnace",
+
+  "furnace_screen": {
+    "$screen_bg_content": "glass_common.glass_backdrop_tint"
+  },
+
+  "blast_furnace_screen": {
+    "$screen_bg_content": "glass_common.glass_backdrop_tint"
+  },
+
+  "smoker_screen": {
+    "$screen_bg_content": "glass_common.glass_backdrop_tint"
+  },
+
+  "furnace_label": {
+    "color": "$glass_text_primary",
+    "shadow": true
+  },
+
+  "inventory_label": {
+    "color": "$glass_text_primary",
+    "shadow": true
+  }
+}

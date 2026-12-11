@@ -1,0 +1,21 @@
+{
+  "namespace": "crafting",
+
+  "inventory_screen": {
+    "$screen_bg_content": "glass_common.glass_backdrop_tint"
+  },
+
+  "crafting_label": {
+    "color": "$glass_text_primary",
+    "shadow": true
+  },
+
+  "inventory_label": {
+    "color": "$glass_text_primary",
+    "shadow": true
+  },
+
+  "recipe_book_bg_panel": {
+    "alpha": "$glass_panel_alpha"
+  }
+}

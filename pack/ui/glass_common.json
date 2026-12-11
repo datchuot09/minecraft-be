@@ -1,0 +1,73 @@
+{
+  "namespace": "glass_common",
+
+  "glass_card_bg": {
+    "type": "image",
+    "texture": "textures/ui/glass_card",
+    "alpha": "$glass_panel_alpha",
+    "nineslice_size": 7,
+    "size": ["100%", "100%"]
+  },
+
+  "glass_card_dark_bg": {
+    "type": "image",
+    "texture": "textures/ui/glass_card_dark",
+    "alpha": "$glass_panel_alpha",
+    "nineslice_size": 7,
+    "size": ["100%", "100%"]
+  },
+
+  "glass_pill_bg": {
+    "type": "image",
+    "texture": "textures/ui/glass_pill",
+    "alpha": "$glass_hud_alpha",
+    "nineslice_size": 8,
+    "size": ["100%", "100%"]
+  },
+
+  "glass_accent_divider": {
+    "type": "image",
+    "texture": "textures/ui/glass_accent_line",
+    "size": ["100%", 2],
+    "alpha": 0.9
+  },
+
+  "glass_backdrop_tint": {
+    "type": "image",
+    "texture": "textures/ui/Black",
+    "alpha": "$glass_overlay_alpha",
+    "size": ["100%", "100%"]
+  },
+
+  "glass_version_badge": {
+    "type": "panel",
+    "size": ["100%c + 12px", 16],
+    "controls": [
+      {
+        "bg@glass_common.glass_pill_bg": {
+          "layer": 1
+        }
+      },
+      {
+        "label": {
+          "type": "label",
+          "layer": 2,
+          "text": "glassui.badge",
+          "color": "$glass_accent_color",
+          "font_scale_factor": 0.85,
+          "shadow": true,
+          "anchor_from": "center",
+          "anchor_to": "center"
+        }
+      }
+    ]
+  },
+
+  "glass_fade_in_anim": {
+    "anim_type": "alpha",
+    "duration": 0.18,
+    "from": 0.0,
+    "to": "$glass_panel_alpha",
+    "easing": "out_cubic"
+  }
+}

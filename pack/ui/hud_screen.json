@@ -1,0 +1,68 @@
+{
+  "namespace": "hud",
+
+  "chat_label": {
+    "shadow": true,
+    "color": "$chat_text_color"
+  },
+
+  "chat_grid_item": {
+    "controls": [
+      {
+        "chat_background": {
+          "type": "image",
+          "size": ["100%", "100%c + 2px"],
+          "texture": "textures/ui/glass_card",
+          "nineslice_size": 7,
+          "alpha": "$glass_chat_alpha",
+          "controls": [
+            {
+              "chat_text@hud.chat_label": {
+                "anchor_from": "top_left",
+                "anchor_to": "top_left",
+                "offset": [4, 1]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+
+  "player_position": {
+    "texture": "textures/ui/glass_pill",
+    "nineslice_size": 8,
+    "alpha": "$glass_hud_alpha",
+    "size": ["100%c + 10px", "100%c + 4px"]
+  },
+
+  "player_position_text": {
+    "color": "$glass_text_primary",
+    "shadow": true,
+    "offset": [0, 0]
+  },
+
+  "hud_tip_text": {
+    "color": "$glass_text_primary",
+    "shadow": true
+  },
+
+  "hud_actionbar_text": {
+    "color": "$glass_text_primary",
+    "shadow": true
+  },
+
+  "item_name_text": {
+    "color": "$glass_text_primary",
+    "shadow": true
+  },
+
+  "exp_progress_bar_and_hotbar": {
+    "offset": [0, -2]
+  },
+
+  "hotbar_slot_selected_image": {
+    "texture": "textures/ui/selected_hotbar_slot",
+    "alpha": 0.96
+  }
+}

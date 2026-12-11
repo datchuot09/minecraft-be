@@ -1,0 +1,30 @@
+{
+  "namespace": "common",
+
+  "dialog_background_common": {
+    "alpha": "$glass_panel_alpha"
+  },
+
+  "dialog_background_opaque": {
+    "texture": "textures/ui/dialog_background_opaque",
+    "alpha": "$glass_panel_alpha"
+  },
+
+  "screen_background": {
+    "texture": "textures/ui/Black",
+    "alpha": "$glass_overlay_alpha"
+  },
+
+  "common_panel": {
+    "$dialog_background": "common.dialog_background_opaque"
+  },
+
+  "highlight_slot": {
+    "texture": "textures/ui/highlight_slot",
+    "alpha": 0.92
+  },
+
+  "container_item": {
+    "$highlight_slot_image": "common.highlight_slot"
+  }
+}

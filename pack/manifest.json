@@ -1,0 +1,41 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "§bGlassUI §7— §fGlassmorphism UI/UX",
+    "description": "Modern translucent Glassmorphism UI/UX overhaul for Minecraft Bedrock Edition (Mobile & PC). Includes 3 glass opacity presets in Pack Settings.",
+    "uuid": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 20, 0]
+  },
+  "modules": [
+    {
+      "description": "Glassmorphism UI/UX Textures & JSON UI Overrides",
+      "type": "resources",
+      "uuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "version": [1, 0, 0]
+    }
+  ],
+  "subpacks": [
+    {
+      "folder_name": "ultra_clear",
+      "name": "Ultra Clear Glass (Siêu trong suốt)",
+      "memory_tier": 0
+    },
+    {
+      "folder_name": "dark_smoked",
+      "name": "Dark Smoked Glass (Kính khói tương phản cao)",
+      "memory_tier": 1
+    },
+    {
+      "folder_name": "crystal_frosted",
+      "name": "Crystal Frosted Glass (Mặc định cân bằng)",
+      "memory_tier": 2
+    }
+  ],
+  "metadata": {
+    "authors": [
+      "GlassUI Pack"
+    ],
+    "license": "MIT"
+  }
+}
