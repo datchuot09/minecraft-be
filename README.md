@@ -13,11 +13,11 @@ Resource Pack thay đổi toàn diện **UI/UX** cho **Minecraft Bedrock Edition
   1. **Dark Fantasy Gold** *(Mặc định)*: Nền đá/gỗ tối cổ điển (`96%`), sắc nét và dịu mắt.
   2. **Dungeon Translucent**: Nền bán trong suốt (`80%`) giúp vẫn nhìn thấy thế giới phía sau.
   3. **Obsidian Deep**: Nền tối sâu (`100%`) tương phản tối đa cho hầm ngục & ban đêm.
-- **HUD Pixel RPG cổ điển**:
-  - **Máu, Giáp & Đói dạng thanh trạng thái đinh tán (Riveted RPG Status Bars)**: 10 phân đoạn liền mạch tạo thành thanh Máu đỏ ruby, thanh Giáp xanh thép hiệp sĩ và thanh Thể lực/Đói vàng hổ phách.
-  - **Thanh Kinh Nghiệm (XP Bar)**: Khung kim loại bọc đầu vàng, thanh năng lượng **Ngọc Lục Bảo** có vạch chia mức vàng.
-  - **Hotbar & Ô chứa đồ Đá Khắc Cổ (Carved Stone)**: Ô đá chìm 3D có chấm vàng 4 góc, khung ô đang chọn viền vàng gắn ngọc ruby trên đỉnh (`selected_hotbar_slot`, `highlight_slot`).
-  - **Khung Chat, Crosshair vàng kim & Bảng Tọa Độ (Coordinates Plaque)** đậm chất RPG.
+- **HUD MMORPG chuẩn phong cách ảnh mẫu**:
+  - **Khung Slate-Blue Steel & Viền Vàng Đồng Cổ**: Áp dụng đồng bộ cho Chat Box (góc dưới trái), Bảng Nhiệm Vụ / Scoreboard (`scoreboard.json`), Thông báo Actionbar/Toast, Bảng Tọa Độ (góc dưới phải) và Khung Chân Dung (`rpg_portrait_frame`) bọc Paper Doll 3D ở góc trên trái.
+  - **Biểu tượng Giáp, Tim & Đùi Gà Pixel sắc nét**: Áo giáp sắt hiệp sĩ, tim đỏ ruby đổ bóng, đùi gà nướng chi tiết.
+  - **Thanh Kinh Nghiệm (XP Bar)**: Thanh xanh lá ngọc chia 10 đốt rõ nét bọc đầu vàng đồng.
+  - **Hotbar & Ô chứa đồ Đá Thép**: Ô đá thép chìm 3D với khung chọn bạc-vàng nổi bật (`selected_hotbar_slot`, `highlight_slot`).
 - **Hệ thống Global UI đồng bộ**: Nút gỗ tối / sắt đen vát cạnh 3D, tab sách trung cổ, công tắc đá quý (ngọc lục bảo ON / hồng ngọc OFF), thanh trượt vàng nóng chảy và tooltip viền vàng kép.
 
 ## Cấu trúc dự án

@@ -6,21 +6,27 @@
     "color": "$chat_text_color"
   },
 
+  "chat_panel": {
+    "anchor_from": "bottom_left",
+    "anchor_to": "bottom_left",
+    "offset": [6, -6]
+  },
+
   "chat_grid_item": {
     "controls": [
       {
         "chat_background": {
           "type": "image",
-          "size": ["100%", "100%c + 2px"],
+          "size": ["100%", "100%c + 3px"],
           "texture": "textures/ui/glass_card",
-          "nineslice_size": 7,
+          "nineslice_size": 6,
           "alpha": "$glass_chat_alpha",
           "controls": [
             {
               "chat_text@hud.chat_label": {
                 "anchor_from": "top_left",
                 "anchor_to": "top_left",
-                "offset": [4, 1]
+                "offset": [5, 1]
               }
             }
           ]
@@ -29,11 +35,38 @@
     ]
   },
 
+  "hud_player_renderer": {
+    "modifications": [
+      {
+        "array_name": "controls",
+        "operation": "insert_front",
+        "value": [
+          {
+            "rpg_portrait_bg": {
+              "type": "image",
+              "texture": "textures/ui/rpg_portrait_frame",
+              "nineslice_size": 6,
+              "size": [42, 42],
+              "anchor_from": "top_left",
+              "anchor_to": "top_left",
+              "offset": [-6, -4],
+              "alpha": "$glass_hud_alpha",
+              "layer": -1
+            }
+          }
+        ]
+      }
+    ]
+  },
+
   "player_position": {
     "texture": "textures/ui/glass_pill",
-    "nineslice_size": 8,
+    "nineslice_size": 5,
     "alpha": "$glass_hud_alpha",
-    "size": ["100%c + 10px", "100%c + 4px"]
+    "size": ["100%c + 12px", "100%c + 5px"],
+    "anchor_from": "bottom_right",
+    "anchor_to": "bottom_right",
+    "offset": [-6, -6]
   },
 
   "player_position_text": {
@@ -43,7 +76,7 @@
   },
 
   "hud_tip_text": {
-    "color": "$glass_text_primary",
+    "color": "$glass_accent_color",
     "shadow": true
   },
 
@@ -53,7 +86,7 @@
   },
 
   "item_name_text": {
-    "color": "$glass_text_primary",
+    "color": "$glass_accent_color",
     "shadow": true
   },
 
@@ -63,6 +96,6 @@
 
   "hotbar_slot_selected_image": {
     "texture": "textures/ui/selected_hotbar_slot",
-    "alpha": 0.96
+    "alpha": 1.0
   }
 }

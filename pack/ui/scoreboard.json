@@ -1,0 +1,24 @@
+{
+  "namespace": "scoreboard",
+
+  "scoreboard_sidebar": {
+    "texture": "textures/ui/glass_card",
+    "nineslice_size": 6,
+    "alpha": "$glass_panel_alpha"
+  },
+
+  "displayed_objective": {
+    "color": "$glass_accent_color",
+    "shadow": true
+  },
+
+  "player_name": {
+    "color": "$glass_text_primary",
+    "shadow": true
+  },
+
+  "player_score": {
+    "color": "$glass_accent_color",
+    "shadow": true
+  }
+}
