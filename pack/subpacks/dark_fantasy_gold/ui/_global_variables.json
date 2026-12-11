@@ -1,6 +1,6 @@
 {
   "$glass_panel_alpha": 0.96,
-  "$glass_overlay_alpha": 0.52,
+  "$glass_overlay_alpha": 0.48,
   "$glass_hud_alpha": 0.92,
   "$glass_chat_alpha": 0.78
 }

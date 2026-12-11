@@ -13,7 +13,7 @@ from PIL import Image
 ROOT_DIR = Path(__file__).resolve().parent.parent
 PACK_DIR = ROOT_DIR / "pack"
 DIST_DIR = ROOT_DIR / "dist"
-OUTPUT_FILE = DIST_DIR / "GlassUI-Bedrock.mcpack"
+OUTPUT_FILE = DIST_DIR / "PixelRPG-Bedrock.mcpack"
 
 
 def validate_pack() -> list[str]:

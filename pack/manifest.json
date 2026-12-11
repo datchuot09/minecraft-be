@@ -1,40 +1,40 @@
 {
   "format_version": 2,
   "header": {
-    "name": "§bGlassUI §7— §fGlassmorphism UI/UX",
-    "description": "Modern translucent Glassmorphism UI/UX overhaul for Minecraft Bedrock Edition (Mobile & PC). Includes 3 glass opacity presets in Pack Settings.",
+    "name": "§6PixelRPG §7— §fDark Fantasy UI/UX",
+    "description": "16-bit Dark Fantasy / Medieval Gold Pixel RPG UI/UX overhaul for Minecraft Bedrock Edition (Mobile & PC). Features riveted RPG status bars, carved stone slots, and 3 opacity presets.",
     "uuid": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
-    "version": [1, 0, 0],
+    "version": [2, 0, 0],
     "min_engine_version": [1, 20, 0]
   },
   "modules": [
     {
-      "description": "Glassmorphism UI/UX Textures & JSON UI Overrides",
+      "description": "Pixel RPG Dark Fantasy Textures & JSON UI Overrides",
       "type": "resources",
       "uuid": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-      "version": [1, 0, 0]
+      "version": [2, 0, 0]
     }
   ],
   "subpacks": [
     {
-      "folder_name": "ultra_clear",
-      "name": "Ultra Clear Glass (Siêu trong suốt)",
+      "folder_name": "dungeon_translucent",
+      "name": "Dungeon Translucent (Bán trong suốt)",
       "memory_tier": 0
     },
     {
-      "folder_name": "dark_smoked",
-      "name": "Dark Smoked Glass (Kính khói tương phản cao)",
+      "folder_name": "obsidian_deep",
+      "name": "Obsidian Deep (Hầm ngục tối sâu)",
       "memory_tier": 1
     },
     {
-      "folder_name": "crystal_frosted",
-      "name": "Crystal Frosted Glass (Mặc định cân bằng)",
+      "folder_name": "dark_fantasy_gold",
+      "name": "Dark Fantasy Gold (Mặc định cổ điển)",
       "memory_tier": 2
     }
   ],
   "metadata": {
     "authors": [
-      "GlassUI Pack"
+      "PixelRPG UI Pack"
     ],
     "license": "MIT"
   }

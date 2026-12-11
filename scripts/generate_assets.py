@@ -1,40 +1,61 @@
 #!/usr/bin/env python3
 """
-Procedural Glassmorphism UI Asset Generator for Minecraft Bedrock Edition.
+Procedural Pixel RPG (Dark Fantasy / Medieval Gold) UI Asset Generator
+for Minecraft Bedrock Edition.
 
-Generates crisp, anti-aliased frosted-glass textures, 9-slice metadata JSONs,
-HUD icons (hotbar, hearts, armor, hunger, XP bar, crosshair), container slots,
-global buttons, toggles, sliders, tabs, and pack_icon.png.
+Generates crisp nearest-neighbor pixel art textures (zero blur):
+- Ornate dark stone/wood panels with Medieval Gold borders & corner rivets
+- Beveled RPG buttons, book tabs, gem toggles, gold sliders, scrollbars, edit boxes
+- Carved dungeon stone Inventory/Chest slots & golden corner-bracket highlights
+- Seamless riveted-metal Pixel RPG Status Bars (Health, Armor, Hunger/Stamina)
+- Riveted Emerald-Gold XP bar, Carved Stone Hotbar, Golden Selected Frame, and pack_icon.png
 """
 
 import json
-import math
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 PACK_DIR = ROOT_DIR / "pack"
 UI_TEX_DIR = PACK_DIR / "textures" / "ui"
 
 
-# Glassmorphism Design Tokens (RGBA)
-GLASS_BG_PANEL = (15, 23, 42, 168)         # Frosted deep slate glass
-GLASS_BG_DARK = (10, 15, 30, 195)          # Darker frosted glass (inputs/headers)
-GLASS_BG_LIGHT = (240, 248, 255, 42)       # Light frosted glass button
-GLASS_BG_HOVER = (56, 189, 248, 72)        # Cyan-tinted hover glass
-GLASS_BG_PRESSED = (14, 165, 233, 115)     # Active pressed cyan glass
-GLASS_BG_LOCKED = (15, 23, 42, 90)         # Disabled glass
+# Dark Fantasy / Medieval Gold Pixel Palette (RGBA)
+OUTLINE_DARK = (13, 10, 16, 255)        # #0D0A10 Deepest ink outline
+STONE_BG = (28, 24, 34, 246)            # #1C1822 Dark dungeon stone
+STONE_BG_ALT = (34, 29, 42, 246)        # #221D2A Subtle stone grain
+STONE_DARK = (18, 15, 23, 250)          # #120F17 Recessed stone / slot interior
+STONE_MID = (48, 41, 58, 255)           # #30293A Stone bevel highlight
+STONE_LIGHT = (68, 59, 82, 255)         # #443B52 Bright stone edge
 
-GLASS_BORDER_LIGHT = (255, 255, 255, 88)   # Crisp glass rim
-GLASS_BORDER_TOP = (255, 255, 255, 145)    # Specular top edge highlight
-GLASS_BORDER_CYAN = (125, 211, 252, 215)   # Focus / active cyan rim
-GLASS_BORDER_BRIGHT = (224, 242, 254, 240) # Selected slot rim
-GLASS_BORDER_SUBTLE = (255, 255, 255, 45)  # Subtle divider/slot rim
-GLASS_BORDER_RED = (248, 113, 113, 210)    # Error / invalid red rim
+WOOD_BG = (42, 30, 26, 250)             # #2A1E1A Dark oak button base
+WOOD_HIGHLIGHT = (72, 52, 42, 255)      # #48342A Oak top bevel
+WOOD_SHADOW = (26, 18, 16, 255)         # #1A1210 Oak bottom bevel
 
-ACCENT_CYAN = (56, 189, 248, 255)
-ACCENT_CYAN_SOFT = (56, 189, 248, 175)
-ACCENT_MINT = (52, 211, 153, 255)
+GOLD_BRIGHT = (245, 215, 110, 255)      # #F5D76E Gleaming gold highlight
+GOLD_MID = (204, 154, 58, 255)          # #CC9A3A Medieval gold main
+GOLD_DARK = (126, 86, 26, 255)          # #7E561A Antique bronze shadow
+GOLD_DEEP = (74, 48, 16, 255)           # #4A3010 Pressed bronze fill
+
+IRON_LIGHT = (146, 152, 168, 255)       # #9298A8 Riveted steel highlight
+IRON_MID = (92, 96, 112, 255)           # #5C6070 Steel rail
+IRON_DARK = (46, 48, 58, 255)           # #2E303A Steel shadow
+
+CRIMSON_BRIGHT = (255, 112, 128, 255)   # Health bar top specular
+CRIMSON_MAIN = (206, 38, 62, 255)       # Health bar ruby fill
+CRIMSON_DARK = (128, 18, 36, 255)       # Health bar bottom shade
+
+AZURE_BRIGHT = (182, 232, 255, 255)     # Armor bar specular
+AZURE_MAIN = (68, 158, 214, 255)        # Armor bar knight steel-blue
+AZURE_DARK = (36, 92, 138, 255)         # Armor bar shade
+
+AMBER_BRIGHT = (255, 224, 128, 255)     # Hunger/Stamina specular
+AMBER_MAIN = (218, 136, 28, 255)        # Hunger/Stamina amber fill
+AMBER_DARK = (138, 76, 14, 255)         # Hunger/Stamina shade
+
+EMERALD_BRIGHT = (152, 245, 178, 255)   # XP bar specular
+EMERALD_MAIN = (46, 186, 104, 255)      # XP bar emerald fill
+EMERALD_DARK = (22, 108, 62, 255)       # XP bar shade
 
 
 def ensure_dirs() -> None:
@@ -42,7 +63,6 @@ def ensure_dirs() -> None:
 
 
 def save_tex(img: Image.Image, name: str, nineslice=None) -> None:
-    """Save PNG texture and optional Bedrock 9-slice JSON metadata."""
     png_path = UI_TEX_DIR / f"{name}.png"
     img.save(png_path, "PNG")
     if nineslice is not None:
@@ -50,201 +70,256 @@ def save_tex(img: Image.Image, name: str, nineslice=None) -> None:
             "nineslice_size": nineslice,
             "base_size": [img.width, img.height],
         }
-        json_path = UI_TEX_DIR / f"{name}.json"
-        json_path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+        (UI_TEX_DIR / f"{name}.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
 
 
-def draw_glass_rect(
+def draw_rpg_panel(
     size: tuple[int, int],
-    radius: int,
-    fill: tuple[int, int, int, int],
-    border: tuple[int, int, int, int],
-    top_highlight: tuple[int, int, int, int] | None = None,
-    inner_glow: tuple[int, int, int, int] | None = None,
-    border_width: int = 1,
-    supersample: int = 4,
+    bg: tuple[int, int, int, int],
+    bg_alt: tuple[int, int, int, int],
+    border_outer: tuple[int, int, int, int],
+    border_main: tuple[int, int, int, int],
+    border_hi: tuple[int, int, int, int],
+    border_lo: tuple[int, int, int, int],
+    rivets: bool = True,
+    alpha_bg: int | None = None,
 ) -> Image.Image:
-    """Draw a supersampled anti-aliased frosted glass rectangle."""
+    """Draw a crisp 16-bit Pixel RPG panel with 3D beveled gold/iron frame & corner rivets."""
     w, h = size
-    sw, sh = w * supersample, h * supersample
-    sr = radius * supersample
-    sbw = max(1, border_width * supersample)
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    fill = (bg[0], bg[1], bg[2], alpha_bg if alpha_bg is not None else bg[3])
+    fill_alt = (bg_alt[0], bg_alt[1], bg_alt[2], alpha_bg if alpha_bg is not None else bg_alt[3])
 
-    img = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
+    # Interior subtle pixel stone/wood grain
+    for y in range(2, h - 2):
+        for x in range(2, w - 2):
+            use_alt = ((x * 7 + y * 13) % 11 == 0) or ((x + y) % 9 == 0)
+            img.putpixel((x, y), fill_alt if use_alt else fill)
 
-    # Base translucent fill
-    draw.rounded_rectangle(
-        [0, 0, sw - 1, sh - 1],
-        radius=sr,
-        fill=fill,
-    )
+    # Outer 1px notched pixel outline (cut 1px at corners for classic pixel silhouette)
+    for x in range(1, w - 1):
+        img.putpixel((x, 0), border_outer)
+        img.putpixel((x, h - 1), border_outer)
+    for y in range(1, h - 1):
+        img.putpixel((0, y), border_outer)
+        img.putpixel((w - 1, y), border_outer)
 
-    # Subtle vertical frost sheen (lighter at top, slightly deeper at bottom)
-    sheen = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-    sheen_draw = ImageDraw.Draw(sheen)
-    for y in range(sh // 2):
-        t = 1.0 - (y / max(1, sh // 2))
-        alpha = int(28 * (t ** 1.6))
-        sheen_draw.line([(0, y), (sw, y)], fill=(255, 255, 255, alpha))
+    # Ornate metallic/gold 2px inner frame (top/left highlighted, bottom/right shaded)
+    for x in range(1, w - 1):
+        img.putpixel((x, 1), border_hi)
+        img.putpixel((x, 2), border_main)
+        img.putpixel((x, h - 2), border_lo)
+        img.putpixel((x, h - 3), border_main)
+    for y in range(1, h - 1):
+        img.putpixel((1, y), border_hi)
+        img.putpixel((2, y), border_main)
+        img.putpixel((w - 2, y), border_lo)
+        img.putpixel((w - 3, y), border_main)
 
-    mask = Image.new("L", (sw, sh), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, sw - 1, sh - 1], radius=sr, fill=255)
-    sheen.putalpha(Image.composite(sheen.split()[3], Image.new("L", (sw, sh), 0), mask))
-    img = Image.alpha_composite(img, sheen)
+    # Inner dark recess line (3px inset) for crisp 3D depth
+    for x in range(3, w - 3):
+        img.putpixel((x, 3), border_outer)
+        img.putpixel((x, h - 4), STONE_MID)
+    for y in range(3, h - 3):
+        img.putpixel((3, y), border_outer)
+        img.putpixel((w - 4, y), STONE_MID)
 
-    # Optional inner glow (e.g., hover or active state)
-    if inner_glow is not None:
-        glow_layer = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-        gdraw = ImageDraw.Draw(glow_layer)
-        inset = sbw
-        gdraw.rounded_rectangle(
-            [inset, inset, sw - 1 - inset, sh - 1 - inset],
-            radius=max(0, sr - inset),
-            outline=inner_glow,
-            width=sbw * 2,
-        )
-        img = Image.alpha_composite(img, glow_layer)
+    # 4 corner pixel gold rivets
+    if rivets and w >= 16 and h >= 16:
+        for rx, ry in [(2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)]:
+            img.putpixel((rx, ry), GOLD_BRIGHT)
+        for rx, ry in [(4, 4), (w - 5, 4), (4, h - 5), (w - 5, h - 5)]:
+            img.putpixel((rx, ry), GOLD_MID)
 
-    # Outer crisp border
-    border_layer = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-    bdraw = ImageDraw.Draw(border_layer)
-    bdraw.rounded_rectangle(
-        [0, 0, sw - 1, sh - 1],
-        radius=sr,
-        outline=border,
-        width=sbw,
-    )
-    img = Image.alpha_composite(img, border_layer)
+    return img
 
-    # Specular top rim highlight
-    if top_highlight is not None:
-        hl = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-        hdraw = ImageDraw.Draw(hl)
-        pad = max(sr, sbw * 2)
-        if sw - pad > pad:
-            hdraw.line(
-                [(pad, sbw), (sw - 1 - pad, sbw)],
-                fill=top_highlight,
-                width=sbw,
-            )
-        img = Image.alpha_composite(img, hl)
 
-    return img.resize((w, h), Image.Resampling.LANCZOS)
+def draw_rpg_button(
+    size: tuple[int, int],
+    fill: tuple[int, int, int, int],
+    hi: tuple[int, int, int, int],
+    lo: tuple[int, int, int, int],
+    rim: tuple[int, int, int, int],
+    rivet_col: tuple[int, int, int, int] | None = None,
+    pressed: bool = False,
+) -> Image.Image:
+    """Draw a crisp 16-bit Pixel RPG beveled button."""
+    w, h = size
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+
+    # Base fill with subtle horizontal wood/stone texture
+    for y in range(1, h - 1):
+        for x in range(1, w - 1):
+            c = fill
+            if (x * 5 + y * 11) % 13 == 0:
+                c = (max(0, fill[0] - 6), max(0, fill[1] - 5), max(0, fill[2] - 5), fill[3])
+            img.putpixel((x, y), c)
+
+    # Outer notched pixel ink outline
+    for x in range(1, w - 1):
+        img.putpixel((x, 0), OUTLINE_DARK)
+        img.putpixel((x, h - 1), OUTLINE_DARK)
+    for y in range(1, h - 1):
+        img.putpixel((0, y), OUTLINE_DARK)
+        img.putpixel((w - 1, y), OUTLINE_DARK)
+
+    # 1px metallic/gold rim
+    for x in range(1, w - 1):
+        img.putpixel((x, 1), rim)
+        img.putpixel((x, h - 2), rim)
+    for y in range(1, h - 1):
+        img.putpixel((1, y), rim)
+        img.putpixel((w - 2, y), rim)
+
+    # Inner 3D bevel (inverted when pressed)
+    top_col = lo if pressed else hi
+    bot_col = hi if pressed else lo
+    for x in range(2, w - 2):
+        img.putpixel((x, 2), top_col)
+        img.putpixel((x, h - 3), bot_col)
+    for y in range(2, h - 2):
+        img.putpixel((2, y), top_col)
+        img.putpixel((w - 3, y), bot_col)
+
+    # Corner studs
+    if rivet_col is not None and w >= 12 and h >= 12:
+        for rx, ry in [(3, 3), (w - 4, 3), (3, h - 4), (w - 4, h - 4)]:
+            img.putpixel((rx, ry), rivet_col)
+
+    return img
 
 
 def generate_panels_and_dialogs() -> None:
-    """Generate translucent frosted glass dialog and panel backgrounds."""
-    # Main dialog background (Inventory, Settings, Pause, Chests)
-    dialog = draw_glass_rect(
+    """Generate Dark Fantasy Medieval Gold panels, dialogs, banners, and tooltips."""
+    dialog = draw_rpg_panel(
         size=(32, 32),
-        radius=5,
-        fill=GLASS_BG_PANEL,
-        border=GLASS_BORDER_LIGHT,
-        top_highlight=GLASS_BORDER_TOP,
+        bg=STONE_BG,
+        bg_alt=STONE_BG_ALT,
+        border_outer=OUTLINE_DARK,
+        border_main=GOLD_MID,
+        border_hi=GOLD_BRIGHT,
+        border_lo=GOLD_DARK,
+        rivets=True,
     )
     save_tex(dialog, "dialog_background_opaque", nineslice=6)
 
-    # Hollow dialog variants (used in some classic/pocket containers)
     for idx in range(1, 5):
-        hollow = draw_glass_rect(
+        hollow = draw_rpg_panel(
             size=(32, 32),
-            radius=5,
-            fill=(15, 23, 42, 130),
-            border=GLASS_BORDER_LIGHT,
-            top_highlight=GLASS_BORDER_TOP,
+            bg=STONE_BG,
+            bg_alt=STONE_BG_ALT,
+            border_outer=OUTLINE_DARK,
+            border_main=IRON_MID,
+            border_hi=IRON_LIGHT,
+            border_lo=IRON_DARK,
+            rivets=True,
+            alpha_bg=220,
         )
         save_tex(hollow, f"dialog_background_hollow_{idx}", nineslice=6)
 
-    # Custom GlassUI reusable panels
-    glass_card = draw_glass_rect(
+    # Custom RPG reusable panels (also keeping glass_* filenames for backward compat in UI)
+    rpg_card = draw_rpg_panel(
         size=(32, 32),
-        radius=6,
-        fill=(15, 23, 42, 152),
-        border=(255, 255, 255, 95),
-        top_highlight=(255, 255, 255, 165),
+        bg=STONE_BG,
+        bg_alt=STONE_BG_ALT,
+        border_outer=OUTLINE_DARK,
+        border_main=GOLD_MID,
+        border_hi=GOLD_BRIGHT,
+        border_lo=GOLD_DARK,
+        rivets=True,
+        alpha_bg=238,
     )
-    save_tex(glass_card, "glass_card", nineslice=7)
+    save_tex(rpg_card, "glass_card", nineslice=6)
 
-    glass_card_dark = draw_glass_rect(
+    rpg_card_dark = draw_rpg_panel(
         size=(32, 32),
-        radius=6,
-        fill=(8, 13, 26, 185),
-        border=(125, 211, 252, 85),
-        top_highlight=(255, 255, 255, 120),
+        bg=STONE_DARK,
+        bg_alt=(24, 20, 31, 248),
+        border_outer=OUTLINE_DARK,
+        border_main=GOLD_DARK,
+        border_hi=GOLD_MID,
+        border_lo=GOLD_DEEP,
+        rivets=True,
+        alpha_bg=244,
     )
-    save_tex(glass_card_dark, "glass_card_dark", nineslice=7)
+    save_tex(rpg_card_dark, "glass_card_dark", nineslice=6)
 
-    glass_pill = draw_glass_rect(
-        size=(24, 24),
-        radius=8,
-        fill=(12, 19, 34, 155),
-        border=(255, 255, 255, 80),
-        top_highlight=(255, 255, 255, 135),
+    # Compact RPG badge / coordinates plaque
+    rpg_plaque = draw_rpg_button(
+        size=(24, 16),
+        fill=(22, 18, 28, 228),
+        hi=STONE_MID,
+        lo=STONE_DARK,
+        rim=GOLD_MID,
+        rivet_col=GOLD_BRIGHT,
     )
-    save_tex(glass_pill, "glass_pill", nineslice=8)
+    save_tex(rpg_plaque, "glass_pill", nineslice=5)
+    save_tex(rpg_plaque, "hud_tip_text_background", nineslice=5)
 
-    # Accent divider bar (cyan gradient)
-    accent = Image.new("RGBA", (32, 2), (0, 0, 0, 0))
+    # Ornate golden RPG divider line (32x3)
+    accent = Image.new("RGBA", (32, 3), (0, 0, 0, 0))
     for x in range(32):
-        # Fade at both edges
-        t = math.sin((x / 31.0) * math.pi)
-        a = int(220 * t)
-        accent.putpixel((x, 0), (125, 211, 252, a))
-        accent.putpixel((x, 1), (56, 189, 248, int(a * 0.6)))
+        if x in (0, 31):
+            accent.putpixel((x, 1), GOLD_DARK)
+        elif x in (1, 30):
+            accent.putpixel((x, 1), GOLD_MID)
+        elif x in (15, 16):
+            accent.putpixel((x, 0), GOLD_BRIGHT)
+            accent.putpixel((x, 1), (255, 245, 200, 255))
+            accent.putpixel((x, 2), GOLD_MID)
+        else:
+            accent.putpixel((x, 0), GOLD_DARK)
+            accent.putpixel((x, 1), GOLD_BRIGHT if x % 4 == 0 else GOLD_MID)
+            accent.putpixel((x, 2), OUTLINE_DARK)
     save_tex(accent, "glass_accent_line")
 
-    # HUD tip / actionbar pill background
-    hud_pill = draw_glass_rect(
+    # RPG Item Tooltip (classic dark obsidian + double gold trim)
+    tooltip = draw_rpg_panel(
         size=(24, 24),
-        radius=6,
-        fill=(12, 18, 32, 148),
-        border=(255, 255, 255, 72),
-        top_highlight=(255, 255, 255, 110),
+        bg=(16, 12, 22, 244),
+        bg_alt=(22, 17, 30, 244),
+        border_outer=OUTLINE_DARK,
+        border_main=GOLD_MID,
+        border_hi=GOLD_BRIGHT,
+        border_lo=GOLD_DARK,
+        rivets=True,
     )
-    save_tex(hud_pill, "hud_tip_text_background", nineslice=6)
-
-    # Banner / tooltip popup background
-    tooltip = draw_glass_rect(
-        size=(24, 24),
-        radius=4,
-        fill=(10, 15, 28, 210),
-        border=(125, 211, 252, 145),
-        top_highlight=(255, 255, 255, 130),
-    )
-    save_tex(tooltip, "purpleBorder", nineslice=5)
+    save_tex(tooltip, "purpleBorder", nineslice=6)
 
 
 def generate_buttons_and_controls() -> None:
-    """Generate global buttons, tabs, toggles, sliders, scrollbars, and inputs."""
-    # Standard Light Buttons (Start screen, Pause, Settings, Dialogs)
-    btn_default = draw_glass_rect(
+    """Generate Dark Fantasy RPG buttons, tabs, gem toggles, sliders, scrollbars, and inputs."""
+    btn_default = draw_rpg_button(
         size=(24, 24),
-        radius=4,
-        fill=(30, 41, 59, 150),
-        border=(255, 255, 255, 92),
-        top_highlight=(255, 255, 255, 145),
+        fill=WOOD_BG,
+        hi=WOOD_HIGHLIGHT,
+        lo=WOOD_SHADOW,
+        rim=GOLD_DARK,
+        rivet_col=GOLD_MID,
     )
-    btn_hover = draw_glass_rect(
+    btn_hover = draw_rpg_button(
         size=(24, 24),
-        radius=4,
-        fill=(30, 64, 96, 185),
-        border=GLASS_BORDER_CYAN,
-        top_highlight=(224, 242, 254, 195),
-        inner_glow=(56, 189, 248, 55),
+        fill=(62, 44, 30, 252),
+        hi=(112, 82, 44, 255),
+        lo=(38, 25, 16, 255),
+        rim=GOLD_BRIGHT,
+        rivet_col=(255, 245, 200, 255),
     )
-    btn_pressed = draw_glass_rect(
+    btn_pressed = draw_rpg_button(
         size=(24, 24),
-        radius=4,
-        fill=(14, 116, 144, 205),
-        border=(186, 230, 253, 240),
-        top_highlight=(255, 255, 255, 110),
+        fill=GOLD_DEEP,
+        hi=GOLD_MID,
+        lo=(32, 20, 10, 255),
+        rim=GOLD_MID,
+        rivet_col=GOLD_BRIGHT,
+        pressed=True,
     )
-    btn_locked = draw_glass_rect(
+    btn_locked = draw_rpg_button(
         size=(24, 24),
-        radius=4,
-        fill=GLASS_BG_LOCKED,
-        border=(255, 255, 255, 35),
+        fill=(28, 26, 32, 200),
+        hi=(40, 38, 46, 200),
+        lo=(18, 16, 20, 200),
+        rim=IRON_DARK,
     )
 
     for name in ["button_borderless_light", "normal_button_default"]:
@@ -259,146 +334,154 @@ def generate_buttons_and_controls() -> None:
         save_tex(btn_pressed, name, nineslice=5)
     save_tex(btn_locked, "normal_button_locked", nineslice=5)
 
-    # Dark Buttons
-    btn_dark = draw_glass_rect(
+    # Dark Iron Buttons
+    btn_dark = draw_rpg_button(
         size=(24, 24),
-        radius=4,
-        fill=(15, 23, 42, 175),
-        border=(255, 255, 255, 68),
-        top_highlight=(255, 255, 255, 105),
+        fill=(26, 23, 33, 245),
+        hi=STONE_MID,
+        lo=STONE_DARK,
+        rim=IRON_MID,
+        rivet_col=IRON_LIGHT,
     )
-    btn_dark_hover = draw_glass_rect(
+    btn_dark_hover = draw_rpg_button(
         size=(24, 24),
-        radius=4,
-        fill=(22, 48, 76, 195),
-        border=GLASS_BORDER_CYAN,
-        top_highlight=(186, 230, 253, 175),
+        fill=(44, 36, 52, 252),
+        hi=STONE_LIGHT,
+        lo=STONE_DARK,
+        rim=GOLD_BRIGHT,
+        rivet_col=GOLD_BRIGHT,
     )
-    btn_dark_pressed = draw_glass_rect(
+    btn_dark_pressed = draw_rpg_button(
         size=(24, 24),
-        radius=4,
-        fill=(12, 74, 110, 215),
-        border=(125, 211, 252, 235),
+        fill=(18, 15, 24, 255),
+        hi=STONE_MID,
+        lo=OUTLINE_DARK,
+        rim=GOLD_MID,
+        pressed=True,
     )
     save_tex(btn_dark, "button_borderless_dark", nineslice=5)
     save_tex(btn_dark_hover, "button_borderless_darkhover", nineslice=5)
     save_tex(btn_dark_pressed, "button_borderless_darkpressed", nineslice=5)
     save_tex(btn_dark_pressed, "button_borderless_darkpressednohover", nineslice=5)
 
-    # Focus border (keyboard/controller navigation)
-    focus = draw_glass_rect(
-        size=(24, 24),
-        radius=4,
-        fill=(56, 189, 248, 22),
-        border=(125, 211, 252, 240),
-        border_width=2,
-    )
-    save_tex(focus, "focus_border_white", nineslice=5)
+    # Golden Pixel Focus Border
+    focus = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+    fd = ImageDraw.Draw(focus)
+    fd.rectangle([0, 0, 23, 23], outline=GOLD_BRIGHT, width=2)
+    save_tex(focus, "focus_border_white", nineslice=4)
 
-    # Text Edit Boxes (Chat input, World name, Search)
-    edit_default = draw_glass_rect(
+    # Recessed Dungeon Stone Edit Boxes
+    edit_default = draw_rpg_button(
         size=(24, 24),
-        radius=4,
-        fill=(8, 13, 25, 190),
-        border=(255, 255, 255, 72),
+        fill=(14, 11, 18, 245),
+        hi=STONE_MID,
+        lo=OUTLINE_DARK,
+        rim=IRON_DARK,
+        pressed=True,
     )
-    edit_hover = draw_glass_rect(
+    edit_hover = draw_rpg_button(
         size=(24, 24),
-        radius=4,
-        fill=(10, 20, 38, 205),
-        border=GLASS_BORDER_CYAN,
+        fill=(18, 14, 24, 250),
+        hi=GOLD_DARK,
+        lo=OUTLINE_DARK,
+        rim=GOLD_BRIGHT,
+        pressed=True,
     )
     save_tex(edit_default, "edit_box_indent", nineslice=5)
     save_tex(edit_hover, "edit_box_indent_hover", nineslice=5)
 
-    # Tabs (Settings, Inventory Pocket, Play Screen)
-    tab_back = draw_glass_rect(
+    # Medieval Book Tabs
+    tab_back = draw_rpg_button(
         size=(24, 24),
-        radius=4,
-        fill=(15, 23, 42, 125),
-        border=(255, 255, 255, 52),
+        fill=(24, 20, 30, 225),
+        hi=STONE_MID,
+        lo=STONE_DARK,
+        rim=IRON_DARK,
     )
-    tab_front = draw_glass_rect(
+    tab_front = draw_rpg_button(
         size=(24, 24),
-        radius=4,
-        fill=(30, 58, 92, 185),
-        border=GLASS_BORDER_CYAN,
-        top_highlight=(224, 242, 254, 210),
+        fill=(56, 38, 26, 255),
+        hi=GOLD_MID,
+        lo=WOOD_SHADOW,
+        rim=GOLD_BRIGHT,
+        rivet_col=GOLD_BRIGHT,
     )
-    for name in [
-        "TabTopBack",
-        "TabTopBackLeftMost",
-        "TabTopBackRightMost",
-        "TabLeftBack",
-    ]:
+    for name in ["TabTopBack", "TabTopBackLeftMost", "TabTopBackRightMost", "TabLeftBack"]:
         save_tex(tab_back, name, nineslice=5)
-    for name in [
-        "TabTopFront",
-        "TabTopFrontLeftMost",
-        "TabTopFrontRightMost",
-        "TabLeftFront",
-    ]:
+    for name in ["TabTopFront", "TabTopFrontLeftMost", "TabTopFrontRightMost", "TabLeftFront"]:
         save_tex(tab_front, name, nineslice=5)
 
-    # Scrollbars
-    scroll_track = draw_glass_rect(
+    # Scrollbars (carved stone channel + gold-trimmed slider thumb)
+    scroll_track = draw_rpg_button(
         size=(12, 12),
-        radius=4,
-        fill=(10, 15, 28, 110),
-        border=(255, 255, 255, 35),
+        fill=(14, 11, 18, 220),
+        hi=STONE_MID,
+        lo=OUTLINE_DARK,
+        rim=IRON_DARK,
+        pressed=True,
     )
-    scroll_box = draw_glass_rect(
+    scroll_box = draw_rpg_button(
         size=(12, 12),
-        radius=4,
-        fill=(148, 163, 184, 165),
-        border=(255, 255, 255, 140),
+        fill=GOLD_DARK,
+        hi=GOLD_BRIGHT,
+        lo=GOLD_DEEP,
+        rim=GOLD_MID,
     )
     save_tex(scroll_track, "scroll_track", nineslice=4)
     save_tex(scroll_box, "scroll_box", nineslice=4)
 
-    # Toggles (Modern pill switch 28x16)
-    def make_toggle(on: bool, hover: bool) -> Image.Image:
-        sw, sh = 28 * 4, 16 * 4
-        img = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-        draw = ImageDraw.Draw(img)
-        track_fill = (14, 165, 233, 210) if on else (30, 41, 59, 175)
-        border_col = (186, 230, 253, 235) if hover else (255, 255, 255, 110)
-        draw.rounded_rectangle([2, 2, sw - 3, sh - 3], radius=sh // 2, fill=track_fill, outline=border_col, width=4)
-        knob_r = sh // 2 - 10
-        cx = (sw - sh // 2) if on else (sh // 2)
-        cy = sh // 2
-        draw.ellipse([cx - knob_r, cy - knob_r, cx + knob_r, cy + knob_r], fill=(248, 250, 252, 245))
-        return img.resize((28, 16), Image.Resampling.LANCZOS)
+    # Pixel RPG Gem/Lever Toggles (28x16 crisp pixel art)
+    def make_rpg_toggle(on: bool, hover: bool) -> Image.Image:
+        img = Image.new("RGBA", (28, 16), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        rim = GOLD_BRIGHT if hover else (GOLD_MID if on else IRON_MID)
+        track = (26, 56, 38, 255) if on else (34, 22, 28, 255)
+        d.rectangle([1, 2, 26, 13], fill=track, outline=OUTLINE_DARK)
+        d.rectangle([2, 3, 25, 12], outline=rim)
+        # Pixel gem knob
+        kx = 15 if on else 3
+        gem_main = EMERALD_MAIN if on else CRIMSON_MAIN
+        gem_hi = EMERALD_BRIGHT if on else CRIMSON_BRIGHT
+        gem_lo = EMERALD_DARK if on else CRIMSON_DARK
+        d.rectangle([kx, 1, kx + 9, 14], fill=GOLD_MID, outline=OUTLINE_DARK)
+        d.rectangle([kx + 1, 2, kx + 8, 13], fill=gem_main, outline=GOLD_BRIGHT)
+        d.rectangle([kx + 2, 3, kx + 5, 5], fill=gem_hi)
+        d.line([(kx + 2, 12), (kx + 7, 12)], fill=gem_lo)
+        return img
 
-    save_tex(make_toggle(True, False), "toggle_on")
-    save_tex(make_toggle(True, True), "toggle_on_hover")
-    save_tex(make_toggle(False, False), "toggle_off")
-    save_tex(make_toggle(False, True), "toggle_off_hover")
+    save_tex(make_rpg_toggle(True, False), "toggle_on")
+    save_tex(make_rpg_toggle(True, True), "toggle_on_hover")
+    save_tex(make_rpg_toggle(False, False), "toggle_off")
+    save_tex(make_rpg_toggle(False, True), "toggle_off_hover")
 
-    # Sliders
-    slider_bg = draw_glass_rect(
-        size=(16, 8),
-        radius=3,
-        fill=(15, 23, 42, 165),
-        border=(255, 255, 255, 65),
-    )
-    slider_prog = draw_glass_rect(
-        size=(16, 8),
-        radius=3,
-        fill=(56, 189, 248, 220),
-        border=(186, 230, 253, 235),
-    )
-    slider_knob = draw_glass_rect(
+    # Pixel RPG Sliders (carved groove + molten gold bar + square riveted gold knob)
+    slider_bg = Image.new("RGBA", (16, 8), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(slider_bg)
+    sd.rectangle([0, 1, 15, 6], fill=STONE_DARK, outline=OUTLINE_DARK)
+    sd.line([(1, 2), (14, 2)], fill=IRON_DARK)
+    sd.line([(1, 5), (14, 5)], fill=STONE_MID)
+
+    slider_prog = Image.new("RGBA", (16, 8), (0, 0, 0, 0))
+    pd = ImageDraw.Draw(slider_prog)
+    pd.rectangle([0, 1, 15, 6], fill=GOLD_MID, outline=OUTLINE_DARK)
+    pd.line([(1, 2), (14, 2)], fill=GOLD_BRIGHT)
+    pd.line([(1, 5), (14, 5)], fill=GOLD_DARK)
+
+    slider_knob = draw_rpg_button(
         size=(12, 16),
-        radius=4,
-        fill=(240, 249, 255, 235),
-        border=(125, 211, 252, 255),
+        fill=GOLD_MID,
+        hi=GOLD_BRIGHT,
+        lo=GOLD_DARK,
+        rim=OUTLINE_DARK,
+        rivet_col=(255, 248, 210, 255),
     )
-    slider_knob_hover = draw_glass_rect(
+    slider_knob_hover = draw_rpg_button(
         size=(12, 16),
-        radius=4,
-        fill=(186, 230, 253, 250),
-        border=(56, 189, 248, 255),
+        fill=GOLD_BRIGHT,
+        hi=(255, 250, 220, 255),
+        lo=GOLD_MID,
+        rim=OUTLINE_DARK,
+        rivet_col=EMERALD_BRIGHT,
     )
     save_tex(slider_bg, "slider_background", nineslice=3)
     save_tex(slider_prog, "slider_progress", nineslice=3)
@@ -407,410 +490,280 @@ def generate_buttons_and_controls() -> None:
     save_tex(slider_knob_hover, "slider_button_pressed", nineslice=3)
 
 
-def draw_corner_glow_slot(
-    size: tuple[int, int],
-    radius: int,
-    fill: tuple[int, int, int, int],
-    border: tuple[int, int, int, int],
-    corner_tl: tuple[int, int, int, int],
-    corner_br: tuple[int, int, int, int],
-    aurora_border: bool = False,
-    supersample: int = 4,
+def draw_carved_stone_slot(
+    size: int = 18,
+    fill: tuple[int, int, int, int] = STONE_DARK,
+    border_hi: tuple[int, int, int, int] = STONE_MID,
+    border_lo: tuple[int, int, int, int] = OUTLINE_DARK,
+    gold_corners: bool = False,
+    gold_frame: bool = False,
 ) -> Image.Image:
-    """Draw a translucent glass slot with luminous 4-corner Sci-Fi glow brackets."""
-    w, h = size
-    sw, sh = w * supersample, h * supersample
-    sr = radius * supersample
-    sbw = supersample
+    """Draw a crisp 18x18 pixel-art carved dungeon stone slot."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    for y in range(1, size - 1):
+        for x in range(1, size - 1):
+            c = fill
+            if (x * 5 + y * 9) % 17 == 0:
+                c = (min(255, fill[0] + 6), min(255, fill[1] + 5), min(255, fill[2] + 8), fill[3])
+            img.putpixel((x, y), c)
 
-    img = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
+    # Outer dark stone seam
+    for i in range(size):
+        img.putpixel((i, 0), OUTLINE_DARK)
+        img.putpixel((i, size - 1), OUTLINE_DARK)
+        img.putpixel((0, i), OUTLINE_DARK)
+        img.putpixel((size - 1, i), OUTLINE_DARK)
 
-    # Frosted dark glass fill
-    draw.rounded_rectangle([0, 0, sw - 1, sh - 1], radius=sr, fill=fill)
+    # Recessed inner bevel (dark top/left, light bottom/right)
+    for i in range(1, size - 1):
+        img.putpixel((i, 1), GOLD_BRIGHT if gold_frame else border_lo)
+        img.putpixel((1, i), GOLD_BRIGHT if gold_frame else border_lo)
+        img.putpixel((i, size - 2), GOLD_MID if gold_frame else border_hi)
+        img.putpixel((size - 2, i), GOLD_MID if gold_frame else border_hi)
 
-    # Subtle diagonal glass sheen
-    sheen = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(sheen)
-    for y in range(sh // 2):
-        a = int(26 * (1.0 - y / max(1, sh // 2)) ** 1.5)
-        sd.line([(0, y), (sw, y)], fill=(255, 255, 255, a))
-    mask = Image.new("L", (sw, sh), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, sw - 1, sh - 1], radius=sr, fill=255)
-    sheen.putalpha(Image.composite(sheen.split()[3], Image.new("L", (sw, sh), 0), mask))
-    img = Image.alpha_composite(img, sheen)
+    if gold_corners or gold_frame:
+        c_col = GOLD_BRIGHT if gold_frame else GOLD_DARK
+        # Crisp 2px pixel corner studs
+        for cx, cy in [(1, 1), (size - 2, 1), (1, size - 2), (size - 2, size - 2)]:
+            img.putpixel((cx, cy), GOLD_BRIGHT if gold_frame else GOLD_MID)
+        for cx, cy in [(2, 1), (1, 2), (size - 3, 1), (size - 2, 2), (1, size - 3), (2, size - 2), (size - 3, size - 2), (size - 2, size - 3)]:
+            img.putpixel((cx, cy), c_col)
 
-    # Base border (solid or Aurora Cyan->Purple gradient)
-    if aurora_border:
-        grad = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-        for y in range(sh):
-            for x in range(sw):
-                t = (x / max(1, sw - 1) + y / max(1, sh - 1)) * 0.5
-                r = int(34 * (1 - t) + 192 * t)
-                g = int(211 * (1 - t) + 132 * t)
-                b = int(238 * (1 - t) + 252 * t)
-                grad.putpixel((x, y), (r, g, b, 245))
-        bmask = Image.new("L", (sw, sh), 0)
-        ImageDraw.Draw(bmask).rounded_rectangle([0, 0, sw - 1, sh - 1], radius=sr, outline=255, width=sbw * 2)
-        grad.putalpha(Image.composite(grad.split()[3], Image.new("L", (sw, sh), 0), bmask))
-        img = Image.alpha_composite(img, grad)
-    else:
-        bl = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-        ImageDraw.Draw(bl).rounded_rectangle([0, 0, sw - 1, sh - 1], radius=sr, outline=border, width=sbw)
-        img = Image.alpha_composite(img, bl)
-
-    # 4-Corner luminous L-brackets (Corner-Glow Glass signature)
-    cl = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-    cd = ImageDraw.Draw(cl)
-    arm = max(sbw * 3, int(min(sw, sh) * 0.24))
-    inset = sbw
-    bw = max(sbw, int(sbw * 1.4))
-
-    # Top-left (Cyan)
-    cd.line([(inset, inset), (inset + arm, inset)], fill=corner_tl, width=bw)
-    cd.line([(inset, inset), (inset, inset + arm)], fill=corner_tl, width=bw)
-    # Top-right (Cyan-Indigo blend)
-    c_mid = (
-        (corner_tl[0] + corner_br[0]) // 2,
-        (corner_tl[1] + corner_br[1]) // 2,
-        (corner_tl[2] + corner_br[2]) // 2,
-        min(255, (corner_tl[3] + corner_br[3]) // 2),
-    )
-    cd.line([(sw - 1 - inset - arm, inset), (sw - 1 - inset, inset)], fill=c_mid, width=bw)
-    cd.line([(sw - 1 - inset, inset), (sw - 1 - inset, inset + arm)], fill=c_mid, width=bw)
-    # Bottom-left (Cyan-Indigo blend)
-    cd.line([(inset, sh - 1 - inset), (inset + arm, sh - 1 - inset)], fill=c_mid, width=bw)
-    cd.line([(inset, sh - 1 - inset - arm), (inset, sh - 1 - inset)], fill=c_mid, width=bw)
-    # Bottom-right (Neon Purple)
-    cd.line([(sw - 1 - inset - arm, sh - 1 - inset), (sw - 1 - inset, sh - 1 - inset)], fill=corner_br, width=bw)
-    cd.line([(sw - 1 - inset, sh - 1 - inset - arm), (sw - 1 - inset, sh - 1 - inset)], fill=corner_br, width=bw)
-
-    img = Image.alpha_composite(img, cl)
-    return img.resize((w, h), Image.Resampling.LANCZOS)
+    return img
 
 
 def generate_container_slots() -> None:
-    """Generate Corner-Glow Glass Inventory, Chest, Crafting, and Furnace slots."""
-    slot_normal = draw_corner_glow_slot(
-        size=(24, 24),
-        radius=4,
-        fill=(10, 16, 30, 138),
-        border=(255, 255, 255, 42),
-        corner_tl=(125, 211, 252, 165),
-        corner_br=(192, 132, 252, 155),
+    """Generate carved dungeon stone Inventory/Chest/Crafting/Furnace slots."""
+    slot_normal = draw_carved_stone_slot(gold_corners=True)
+    slot_invert = draw_carved_stone_slot(
+        fill=(62, 46, 24, 195),
+        gold_frame=True,
     )
-    slot_invert = draw_corner_glow_slot(
-        size=(24, 24),
-        radius=4,
-        fill=(45, 35, 85, 115),
-        border=(125, 211, 252, 200),
-        corner_tl=(56, 189, 248, 250),
-        corner_br=(216, 180, 254, 250),
-        aurora_border=True,
+    slot_lock = draw_carved_stone_slot(
+        fill=(14, 12, 18, 130),
+        border_hi=(34, 30, 42, 180),
+        border_lo=OUTLINE_DARK,
     )
-    slot_lock = draw_corner_glow_slot(
-        size=(24, 24),
-        radius=4,
-        fill=(15, 23, 42, 72),
-        border=(255, 255, 255, 22),
-        corner_tl=(148, 163, 184, 70),
-        corner_br=(148, 163, 184, 70),
+    slot_red = draw_carved_stone_slot(
+        fill=(84, 20, 28, 215),
+        border_hi=CRIMSON_BRIGHT,
+        border_lo=CRIMSON_DARK,
     )
-    slot_red = draw_corner_glow_slot(
-        size=(24, 24),
-        radius=4,
-        fill=(127, 29, 29, 135),
-        border=GLASS_BORDER_RED,
-        corner_tl=(254, 202, 202, 240),
-        corner_br=(248, 113, 113, 240),
-    )
-    slot_highlight = draw_corner_glow_slot(
-        size=(24, 24),
-        radius=4,
-        fill=(56, 189, 248, 52),
-        border=(186, 230, 253, 240),
-        corner_tl=(186, 230, 253, 255),
-        corner_br=(233, 213, 255, 255),
-        aurora_border=True,
+    slot_highlight = draw_carved_stone_slot(
+        fill=(204, 154, 58, 72),
+        gold_frame=True,
     )
 
     for name in ["cell_image", "cell_image_normal", "item_cell"]:
-        save_tex(slot_normal, name, nineslice=5)
-    save_tex(slot_invert, "cell_image_invert", nineslice=5)
-    save_tex(slot_lock, "cell_image_lock", nineslice=5)
-    save_tex(slot_red, "cell_image_red", nineslice=5)
-    save_tex(slot_highlight, "highlight_slot", nineslice=5)
+        save_tex(slot_normal, name, nineslice=3)
+    save_tex(slot_invert, "cell_image_invert", nineslice=3)
+    save_tex(slot_lock, "cell_image_lock", nineslice=3)
+    save_tex(slot_red, "cell_image_red", nineslice=3)
+    save_tex(slot_highlight, "highlight_slot", nineslice=3)
 
 
-def draw_neon_segment(
+def draw_rpg_status_bar_segment(
     mode: str,
-    color_main: tuple[int, int, int],
-    color_core: tuple[int, int, int],
-    slant_right: bool = True,
-    size: int = 36,
+    fill_hi: tuple[int, int, int, int],
+    fill_main: tuple[int, int, int, int],
+    fill_lo: tuple[int, int, int, int],
+    rail_hi: tuple[int, int, int, int] = IRON_LIGHT,
+    rail_mid: tuple[int, int, int, int] = IRON_MID,
+    rail_lo: tuple[int, int, int, int] = IRON_DARK,
+    fill_from_right: bool = False,
 ) -> Image.Image:
     """
-    Draw a 4x HD (36x36 -> renders cleanly into 9x9 logical HUD slot)
-    Sci-Fi Neon Energy Segment for Health, Armor, or Hunger.
-    mode: 'bg' (empty glass pod), 'full' (lit neon energy cell), 'half' (half-lit cell).
+    Draw a crisp 18x18 (2x pixel art -> renders into 9x9 logical HUD icon)
+    riveted-metal Pixel RPG status bar segment.
+    When Minecraft places 10 of these side-by-side, they link seamlessly into a
+    classic riveted Pixel RPG Health / Armor / Stamina(Hunger) Bar!
     """
-    s = size * 2  # 72x72 supersampled
-    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    w, h = 18, 18
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
 
-    # Slanted parallelogram coordinates (futuristic energy cell)
-    slant = 12 if slant_right else -12
-    pad_y = 14
-    pad_x = 10
-    if slant_right:
-        outer = [
-            (pad_x + slant, pad_y),
-            (s - pad_x, pad_y),
-            (s - pad_x - slant, s - pad_y),
-            (pad_x, s - pad_y),
-        ]
-        inner = [
-            (pad_x + slant + 5, pad_y + 6),
-            (s - pad_x - 6, pad_y + 6),
-            (s - pad_x - slant - 5, s - pad_y - 6),
-            (pad_x + 6, s - pad_y - 6),
-        ]
-    else:
-        outer = [
-            (pad_x, pad_y),
-            (s - pad_x + slant, pad_y),
-            (s - pad_x, s - pad_y),
-            (pad_x - slant, s - pad_y),
-        ]
-        inner = [
-            (pad_x + 6, pad_y + 6),
-            (s - pad_x + slant - 5, pad_y + 6),
-            (s - pad_x - 6, s - pad_y - 6),
-            (pad_x - slant + 5, s - pad_y - 6),
-        ]
-
+    # Bar spans y=3..14 vertically (12px tall in 18px canvas)
     if mode == "bg":
-        draw = ImageDraw.Draw(img)
-        draw.polygon(outer, fill=(10, 16, 30, 168), outline=(255, 255, 255, 85))
-        # Subtle inner cavity
-        draw.polygon(inner, fill=(6, 10, 20, 130))
-        return img.resize((size, size), Image.Resampling.LANCZOS)
+        # Outer dark ink top/bottom edges
+        d.line([(0, 3), (w - 1, 3)], fill=OUTLINE_DARK)
+        d.line([(0, 14), (w - 1, 14)], fill=OUTLINE_DARK)
+        # Riveted metal rails
+        d.line([(0, 4), (w - 1, 4)], fill=rail_hi)
+        d.line([(0, 5), (w - 1, 5)], fill=rail_mid)
+        d.line([(0, 12), (w - 1, 12)], fill=rail_lo)
+        d.line([(0, 13), (w - 1, 13)], fill=rail_mid)
+        # Dark recessed interior trough
+        d.rectangle([0, 6, w - 1, 11], fill=(14, 11, 18, 225))
+        d.line([(0, 6), (w - 1, 6)], fill=(8, 6, 12, 235))
+        # Subtle pixel segment divider + metal rivets at x=0 and x=17
+        d.line([(0, 5), (0, 12)], fill=OUTLINE_DARK)
+        img.putpixel((1, 4), GOLD_BRIGHT)
+        img.putpixel((1, 13), GOLD_DARK)
+        img.putpixel((w - 2, 4), GOLD_MID)
+        return img
 
-    # Outer neon bloom
-    glow = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-    gd.polygon(outer, fill=(color_main[0], color_main[1], color_main[2], 145))
-    glow = glow.filter(ImageFilter.GaussianBlur(radius=6))
-
-    # Solid neon core cell
-    cell = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    cd = ImageDraw.Draw(cell)
-    cd.polygon(outer, fill=(color_main[0], color_main[1], color_main[2], 235), outline=(255, 255, 255, 210))
-    cd.polygon(inner, fill=(color_core[0], color_core[1], color_core[2], 245))
-
-    # Glossy top highlight strip inside the energy cell
-    mid_y = (pad_y + 6 + s - pad_y - 6) // 2
-    cd.line([(inner[0][0] + 4, pad_y + 10), (inner[1][0] - 4, pad_y + 10)], fill=(255, 255, 255, 220), width=4)
-    cd.line([(inner[0][0] + 2, mid_y), (inner[1][0] - 8, mid_y)], fill=(255, 255, 255, 70), width=2)
-
-    combined = Image.alpha_composite(glow, cell)
-
+    # Filled bar interior (y=6..11) — crisp pixel shading
+    x0, x1 = (1, w - 1)
     if mode == "half":
-        # Keep lit half (left half for Health/Armor, right half for Hunger)
-        mask = Image.new("L", (s, s), 0)
-        md = ImageDraw.Draw(mask)
-        if slant_right:
-            md.rectangle([0, 0, s // 2, s], fill=255)
+        if fill_from_right:
+            x0, x1 = (w // 2, w - 1)
         else:
-            md.rectangle([s // 2, 0, s, s], fill=255)
-        empty = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-        combined = Image.composite(combined, empty, mask)
+            x0, x1 = (1, w // 2)
 
-    return combined.resize((size, size), Image.Resampling.LANCZOS)
+    d.line([(x0, 6), (x1, 6)], fill=fill_hi)
+    d.rectangle([x0, 7, x1, 9], fill=fill_main)
+    d.line([(x0, 10), (x1, 10)], fill=fill_lo)
+    d.line([(x0, 11), (x1, 11)], fill=fill_lo)
+    # Crisp pixel shine highlight dot
+    for sx in range(x0 + 1, x1, 5):
+        img.putpixel((sx, 7), fill_hi)
+    return img
 
 
 def generate_hud_assets() -> None:
-    """Generate Corner-Glow Glass Hotbar, Aurora XP Tube, Neon Segment Health/Armor/Hunger, and Crosshair."""
-    # Hotbar slots (2x HD: 40x44, vanilla aspect 20x22) with Corner-Glow Glass aesthetic
+    """Generate Carved Stone Hotbar, Golden Selected Slot, Emerald XP Bar, Riveted RPG Status Bars, and Crosshair."""
+    # Carved Dungeon Stone Hotbar (20x22 exact vanilla pixel size)
     for i in range(9):
-        slot = Image.new("RGBA", (40, 44), (0, 0, 0, 0))
+        slot = Image.new("RGBA", (20, 22), (0, 0, 0, 0))
         d = ImageDraw.Draw(slot)
-        # Deep frosted glass dock
-        d.rectangle([0, 2, 39, 41], fill=(10, 16, 32, 152))
-        # Subtle Aurora-tinted top specular edge
-        t = i / 8.0
-        top_r = int(125 * (1 - t) + 192 * t)
-        top_g = int(211 * (1 - t) + 132 * t)
-        top_b = int(252 * (1 - t) + 252 * t)
-        d.line([(0, 2), (39, 2)], fill=(top_r, top_g, top_b, 145), width=2)
-        d.line([(0, 4), (39, 4)], fill=(255, 255, 255, 34), width=1)
-        d.line([(0, 41), (39, 41)], fill=(255, 255, 255, 65), width=1)
-        # Corner-glow micro ticks inside each slot
-        d.line([(3, 6), (8, 6)], fill=(125, 211, 252, 110), width=1)
-        d.line([(3, 6), (3, 11)], fill=(125, 211, 252, 110), width=1)
-        d.line([(31, 37), (36, 37)], fill=(192, 132, 252, 110), width=1)
-        d.line([(36, 32), (36, 37)], fill=(192, 132, 252, 110), width=1)
-        # Crisp divider between slots
+        # Outer dark ink top/bottom
+        d.line([(0, 0), (19, 0)], fill=OUTLINE_DARK)
+        d.line([(0, 21), (19, 21)], fill=OUTLINE_DARK)
+        # Ornate Medieval Gold top/bottom trim rails
+        d.line([(0, 1), (19, 1)], fill=GOLD_MID)
+        d.line([(0, 2), (19, 2)], fill=GOLD_DARK)
+        d.line([(0, 19), (19, 19)], fill=GOLD_DARK)
+        d.line([(0, 20), (19, 20)], fill=GOLD_DEEP)
+        # Recessed carved stone slot interior
+        d.rectangle([0, 3, 19, 18], fill=STONE_DARK)
+        d.line([(0, 3), (19, 3)], fill=OUTLINE_DARK)
+        d.line([(0, 18), (19, 18)], fill=STONE_MID)
+        # Subtle stone texture pixels
+        for sy in range(5, 17):
+            for sx in range(2, 18):
+                if (sx * 7 + sy * 13 + i * 3) % 19 == 0:
+                    slot.putpixel((sx, sy), (28, 24, 36, 245))
+        # Carved pillar divider + gold stud between slots
         if i > 0:
-            d.line([(0, 8), (0, 35)], fill=(255, 255, 255, 42), width=1)
+            d.line([(0, 3), (0, 18)], fill=OUTLINE_DARK)
+            d.line([(1, 4), (1, 17)], fill=STONE_MID)
+            slot.putpixel((0, 1), GOLD_BRIGHT)
+            slot.putpixel((0, 20), GOLD_MID)
         save_tex(slot, f"hotbar_{i}")
 
-    cap = Image.new("RGBA", (2, 44), (0, 0, 0, 0))
-    cd = ImageDraw.Draw(cap)
-    cd.rectangle([0, 3, 1, 40], fill=(125, 211, 252, 135))
-    save_tex(cap, "hotbar_start_cap")
-    cap_end = Image.new("RGBA", (2, 44), (0, 0, 0, 0))
-    ImageDraw.Draw(cap_end).rectangle([0, 3, 1, 40], fill=(192, 132, 252, 135))
-    save_tex(cap_end, "hotbar_end_cap")
+    cap_l = Image.new("RGBA", (1, 22), (0, 0, 0, 0))
+    for y in range(1, 21):
+        cap_l.putpixel((0, y), GOLD_BRIGHT if y in (1, 2, 19, 20) else OUTLINE_DARK)
+    save_tex(cap_l, "hotbar_start_cap")
+    save_tex(cap_l, "hotbar_end_cap")
 
-    # Selected hotbar slot (48x48 2x HD — Aurora Cyan->Purple Corner-Glow Frame)
-    selected = draw_corner_glow_slot(
-        size=(48, 48),
-        radius=8,
-        fill=(56, 189, 248, 48),
-        border=(186, 230, 253, 250),
-        corner_tl=(186, 230, 253, 255),
-        corner_br=(233, 213, 255, 255),
-        aurora_border=True,
-        supersample=2,
-    )
-    save_tex(selected, "selected_hotbar_slot")
+    # Ornate Golden Medieval Selected Hotbar Slot (24x24 crisp pixel art)
+    sel = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(sel)
+    sd.rectangle([0, 0, 23, 23], outline=OUTLINE_DARK)
+    sd.rectangle([1, 1, 22, 22], outline=GOLD_BRIGHT)
+    sd.rectangle([2, 2, 21, 21], outline=GOLD_MID)
+    sd.rectangle([3, 3, 20, 20], outline=OUTLINE_DARK)
+    # Warm subtle golden interior glow
+    sd.rectangle([4, 4, 19, 19], fill=(245, 215, 110, 32))
+    # Bright corner jewels + top center crown ruby
+    for cx, cy in [(1, 1), (22, 1), (1, 22), (22, 22)]:
+        sel.putpixel((cx, cy), (255, 250, 210, 255))
+    sel.putpixel((11, 1), CRIMSON_BRIGHT)
+    sel.putpixel((12, 1), CRIMSON_BRIGHT)
+    sel.putpixel((11, 2), CRIMSON_MAIN)
+    sel.putpixel((12, 2), CRIMSON_MAIN)
+    save_tex(sel, "selected_hotbar_slot")
 
-    # Aurora Neon Tube XP Bar (364x10 — 2x HD of vanilla 182x5)
-    xp_w, xp_h = 364, 10
-    xp_empty = Image.new("RGBA", (xp_w, xp_h), (0, 0, 0, 0))
+    # Riveted Pixel RPG Emerald-Gold XP Bar (182x5)
+    xp_empty = Image.new("RGBA", (182, 5), (0, 0, 0, 0))
     xd = ImageDraw.Draw(xp_empty)
-    xd.rounded_rectangle([0, 0, xp_w - 1, xp_h - 1], radius=5, fill=(10, 16, 30, 170), outline=(255, 255, 255, 92), width=1)
-    # Subtle glass tube inner reflection
-    xd.line([(6, 2), (xp_w - 7, 2)], fill=(255, 255, 255, 42), width=1)
+    xd.rectangle([0, 0, 181, 4], fill=STONE_DARK, outline=OUTLINE_DARK)
+    xd.line([(1, 1), (180, 1)], fill=(10, 8, 14, 240))
+    # Gold end-caps
+    for ex in (0, 1, 180, 181):
+        xp_empty.putpixel((ex, 1), GOLD_MID)
+        xp_empty.putpixel((ex, 2), GOLD_BRIGHT)
+        xp_empty.putpixel((ex, 3), GOLD_DARK)
     save_tex(xp_empty, "experiencebarempty")
 
-    xp_full = Image.new("RGBA", (xp_w, xp_h), (0, 0, 0, 0))
-    for x in range(xp_w):
-        t = x / max(1, xp_w - 1)
-        # Aurora gradient: Cyan (#22D3EE) -> Indigo (#6366F1) -> Neon Purple (#C084FC)
-        if t < 0.5:
-            k = t * 2.0
-            r = int(34 * (1 - k) + 99 * k)
-            g = int(211 * (1 - k) + 102 * k)
-            b = int(238 * (1 - k) + 241 * k)
-        else:
-            k = (t - 0.5) * 2.0
-            r = int(99 * (1 - k) + 192 * k)
-            g = int(102 * (1 - k) + 132 * k)
-            b = int(241 * (1 - k) + 252 * k)
-        for y in range(1, xp_h - 1):
-            if y == 2:
-                # Luminous white-tinted neon core highlight
-                xp_full.putpixel((x, y), (min(255, r + 95), min(255, g + 85), min(255, b + 65), 255))
-            elif y in (3, 4, 5):
-                xp_full.putpixel((x, y), (min(255, r + 35), min(255, g + 25), min(255, b + 20), 250))
-            else:
-                xp_full.putpixel((x, y), (r, g, b, 215))
-    # Clip XP fill to rounded pill shape
-    xp_mask = Image.new("L", (xp_w, xp_h), 0)
-    ImageDraw.Draw(xp_mask).rounded_rectangle([1, 1, xp_w - 2, xp_h - 2], radius=4, fill=255)
-    xp_full.putalpha(Image.composite(xp_full.split()[3], Image.new("L", (xp_w, xp_h), 0), xp_mask))
+    xp_full = Image.new("RGBA", (182, 5), (0, 0, 0, 0))
+    for x in range(2, 180):
+        xp_full.putpixel((x, 1), EMERALD_BRIGHT)
+        xp_full.putpixel((x, 2), EMERALD_MAIN)
+        xp_full.putpixel((x, 3), EMERALD_DARK)
     save_tex(xp_full, "experiencebarfull")
 
-    # Subtle glowing segment notches for XP nub
-    xp_nub = Image.new("RGBA", (xp_w, xp_h), (0, 0, 0, 0))
-    nd = ImageDraw.Draw(xp_nub)
+    # Crisp gold tick marks on XP bar
+    xp_nub = Image.new("RGBA", (182, 5), (0, 0, 0, 0))
     for seg in range(1, 10):
-        sx = int(xp_w * (seg / 10.0))
-        nd.line([(sx, 2), (sx, xp_h - 3)], fill=(255, 255, 255, 48), width=1)
+        sx = int(182 * (seg / 10.0))
+        xp_nub.putpixel((sx, 1), GOLD_BRIGHT)
+        xp_nub.putpixel((sx, 2), GOLD_MID)
+        xp_nub.putpixel((sx, 3), OUTLINE_DARK)
     save_tex(xp_nub, "experiencenub")
 
-    # Crisp Aurora Crosshair (16x16)
+    # Classic Gold & Ivory Pixel RPG Reticle Crosshair (16x16)
     cross = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    crd = ImageDraw.Draw(cross)
-    halo = (10, 16, 30, 155)
-    fg = (240, 249, 255, 235)
-    for x in [3, 4, 5, 10, 11, 12]:
-        crd.point((x, 7), fill=halo)
-        crd.point((x, 9), fill=halo)
-        crd.point((x, 8), fill=fg)
-    for y in [3, 4, 5, 10, 11, 12]:
-        crd.point((7, y), fill=halo)
-        crd.point((9, y), fill=halo)
-        crd.point((8, y), fill=fg)
-    crd.point((8, 8), fill=(192, 132, 252, 255))
+    for x in [4, 5, 10, 11]:
+        cross.putpixel((x, 7), OUTLINE_DARK)
+        cross.putpixel((x, 9), OUTLINE_DARK)
+        cross.putpixel((x, 8), GOLD_BRIGHT)
+    for y in [4, 5, 10, 11]:
+        cross.putpixel((7, y), OUTLINE_DARK)
+        cross.putpixel((9, y), OUTLINE_DARK)
+        cross.putpixel((8, y), GOLD_BRIGHT)
+    cross.putpixel((8, 8), (255, 250, 225, 255))
     save_tex(cross, "cross_hair")
 
-    # Sci-Fi Neon Segment HEALTH (Crimson-Rose Neon, slant right)
-    save_tex(draw_neon_segment("bg", (255, 46, 99), (255, 138, 168), slant_right=True), "heart_background")
-    save_tex(draw_neon_segment("full", (255, 46, 99), (255, 150, 178), slant_right=True), "heart_new")
-    save_tex(draw_neon_segment("half", (255, 46, 99), (255, 150, 178), slant_right=True), "heart_half")
+    # Seamless Riveted Pixel RPG Status Bars: HEALTH (Crimson Ruby)
+    save_tex(draw_rpg_status_bar_segment("bg", CRIMSON_BRIGHT, CRIMSON_MAIN, CRIMSON_DARK), "heart_background")
+    save_tex(draw_rpg_status_bar_segment("full", CRIMSON_BRIGHT, CRIMSON_MAIN, CRIMSON_DARK), "heart_new")
+    save_tex(draw_rpg_status_bar_segment("half", CRIMSON_BRIGHT, CRIMSON_MAIN, CRIMSON_DARK), "heart_half")
 
-    # Sci-Fi Neon Segment ARMOR (Electric Cyan Neon, slant right)
-    save_tex(draw_neon_segment("bg", (0, 212, 255), (186, 230, 253), slant_right=True), "armor_empty")
-    save_tex(draw_neon_segment("full", (14, 195, 255), (186, 240, 255), slant_right=True), "armor_full")
-    save_tex(draw_neon_segment("half", (14, 195, 255), (186, 240, 255), slant_right=True), "armor_half")
+    # Seamless Riveted Pixel RPG Status Bars: ARMOR (Knight Steel-Azure)
+    save_tex(draw_rpg_status_bar_segment("bg", AZURE_BRIGHT, AZURE_MAIN, AZURE_DARK, GOLD_BRIGHT, GOLD_MID, GOLD_DARK), "armor_empty")
+    save_tex(draw_rpg_status_bar_segment("full", AZURE_BRIGHT, AZURE_MAIN, AZURE_DARK), "armor_full")
+    save_tex(draw_rpg_status_bar_segment("half", AZURE_BRIGHT, AZURE_MAIN, AZURE_DARK), "armor_half")
 
-    # Sci-Fi Neon Segment HUNGER (Amber-Gold Neon, mirrored slant left for HUD symmetry!)
-    save_tex(draw_neon_segment("bg", (255, 159, 28), (253, 230, 138), slant_right=False), "hunger_background")
-    save_tex(draw_neon_segment("full", (255, 159, 28), (254, 240, 138), slant_right=False), "hunger_full")
-    save_tex(draw_neon_segment("half", (255, 159, 28), (254, 240, 138), slant_right=False), "hunger_half")
+    # Seamless Riveted Pixel RPG Status Bars: HUNGER / STAMINA (Amber-Gold, fills right-to-left)
+    save_tex(draw_rpg_status_bar_segment("bg", AMBER_BRIGHT, AMBER_MAIN, AMBER_DARK, fill_from_right=True), "hunger_background")
+    save_tex(draw_rpg_status_bar_segment("full", AMBER_BRIGHT, AMBER_MAIN, AMBER_DARK, fill_from_right=True), "hunger_full")
+    save_tex(draw_rpg_status_bar_segment("half", AMBER_BRIGHT, AMBER_MAIN, AMBER_DARK, fill_from_right=True), "hunger_half")
 
 
 def generate_pack_icon() -> None:
-    """Generate a vibrant 256x256 Glassmorphism pack_icon.png."""
-    w, h = 256, 256
-    img = Image.new("RGBA", (w, h), (15, 23, 42, 255))
-
-    # Rich sky-to-indigo Minecraft twilight gradient background
-    for y in range(h):
-        for x in range(w):
-            tx = x / (w - 1)
-            ty = y / (h - 1)
-            r = int(12 + 26 * tx + 10 * ty)
-            g = int(28 + 85 * (1 - ty) + 25 * tx)
-            b = int(68 + 125 * (1 - ty * 0.5) + 40 * tx)
-            img.putpixel((x, y), (min(255, r), min(255, g), min(255, b), 255))
-
-    # Glowing bokeh orbs behind glass card
-    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-    gd.ellipse([18, 18, 138, 138], fill=(56, 189, 248, 165))
-    gd.ellipse([128, 118, 242, 232], fill=(99, 102, 241, 165))
-    gd.ellipse([140, 20, 235, 115], fill=(52, 211, 153, 120))
-    glow = glow.filter(ImageFilter.GaussianBlur(radius=22))
-    img = Image.alpha_composite(img, glow)
-
-    # Frosted glass card in center
-    card = draw_glass_rect(
-        size=(192, 164),
-        radius=24,
-        fill=(15, 23, 42, 132),
-        border=(255, 255, 255, 165),
-        top_highlight=(255, 255, 255, 230),
-        border_width=2,
-        supersample=2,
+    """Generate a crisp 32x32 pixel-art Dark Fantasy RPG crest upscaled to 256x256 with NEAREST."""
+    px = draw_rpg_panel(
+        size=(32, 32),
+        bg=STONE_BG,
+        bg_alt=STONE_BG_ALT,
+        border_outer=OUTLINE_DARK,
+        border_main=GOLD_MID,
+        border_hi=GOLD_BRIGHT,
+        border_lo=GOLD_DARK,
+        rivets=True,
     )
-    img.alpha_composite(card, (32, 46))
+    d = ImageDraw.Draw(px)
 
-    # Minimal UI wireframe elements inside the glass card
-    ui_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ud = ImageDraw.Draw(ui_layer)
-    # Header bar
-    ud.rounded_rectangle([54, 68, 202, 86], radius=6, fill=(255, 255, 255, 55))
-    ud.rounded_rectangle([54, 68, 120, 86], radius=6, fill=(125, 211, 252, 210))
-    # 3 glass UI buttons
-    ud.rounded_rectangle([54, 102, 202, 126], radius=7, fill=(56, 189, 248, 165), outline=(224, 242, 254, 220), width=2)
-    ud.rounded_rectangle([54, 136, 124, 160], radius=7, fill=(255, 255, 255, 45), outline=(255, 255, 255, 120), width=2)
-    ud.rounded_rectangle([132, 136, 202, 160], radius=7, fill=(255, 255, 255, 45), outline=(255, 255, 255, 120), width=2)
-    # Mini hotbar at bottom of card
-    for i in range(5):
-        x0 = 56 + i * 29
-        is_sel = i == 2
-        ud.rounded_rectangle(
-            [x0, 174, x0 + 24, 196],
-            radius=5,
-            fill=(56, 189, 248, 140) if is_sel else (15, 23, 42, 130),
-            outline=(224, 242, 254, 245) if is_sel else (255, 255, 255, 95),
-            width=2 if is_sel else 1,
-        )
-    img = Image.alpha_composite(img, ui_layer)
-    img.save(PACK_DIR / "pack_icon.png", "PNG")
+    # Pixel RPG Medieval Shield emblem in center-top
+    d.rectangle([10, 6, 21, 14], fill=IRON_MID, outline=OUTLINE_DARK)
+    d.rectangle([11, 7, 20, 13], fill=STONE_MID, outline=GOLD_BRIGHT)
+    d.rectangle([12, 8, 19, 12], fill=CRIMSON_MAIN)
+    d.rectangle([13, 8, 15, 10], fill=CRIMSON_BRIGHT)
+    d.rectangle([12, 15, 19, 16], fill=GOLD_MID, outline=OUTLINE_DARK)
+    d.rectangle([14, 17, 17, 18], fill=GOLD_BRIGHT, outline=OUTLINE_DARK)
+
+    # Mini Pixel RPG Health Bar & Emerald XP Bar
+    d.rectangle([6, 20, 25, 23], fill=CRIMSON_MAIN, outline=OUTLINE_DARK)
+    d.line([(7, 21), (20, 21)], fill=CRIMSON_BRIGHT)
+    d.rectangle([21, 21, 24, 22], fill=STONE_DARK)
+
+    d.rectangle([6, 25, 25, 27], fill=EMERALD_MAIN, outline=OUTLINE_DARK)
+    d.line([(7, 26), (22, 26)], fill=EMERALD_BRIGHT)
+
+    icon = px.resize((256, 256), Image.Resampling.NEAREST)
+    icon.save(PACK_DIR / "pack_icon.png", "PNG")
 
 
 def main() -> None:
@@ -822,7 +775,7 @@ def main() -> None:
     generate_pack_icon()
     png_count = len(list(UI_TEX_DIR.glob("*.png")))
     json_count = len(list(UI_TEX_DIR.glob("*.json")))
-    print(f"Generated {png_count} UI PNG textures, {json_count} 9-slice JSON files, and pack_icon.png.")
+    print(f"Generated {png_count} Pixel RPG PNG textures, {json_count} 9-slice JSON files, and pack_icon.png.")
 
 
 if __name__ == "__main__":
