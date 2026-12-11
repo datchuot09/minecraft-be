@@ -407,119 +407,131 @@ def generate_buttons_and_controls() -> None:
     save_tex(slider_knob_hover, "slider_button_pressed", nineslice=3)
 
 
-def draw_beveled_glass(
+def draw_corner_glow_slot(
     size: tuple[int, int],
-    chamfer: int,
+    radius: int,
     fill: tuple[int, int, int, int],
-    border_tl: tuple[int, int, int, int],
-    border_br: tuple[int, int, int, int],
-    inner_glow: tuple[int, int, int, int] | None = None,
-    border_width: int = 1,
+    border: tuple[int, int, int, int],
+    corner_tl: tuple[int, int, int, int],
+    corner_br: tuple[int, int, int, int],
+    aurora_border: bool = False,
     supersample: int = 4,
 ) -> Image.Image:
-    """Draw a supersampled chamfered/beveled glass octagon with dual-tone rim."""
+    """Draw a translucent glass slot with luminous 4-corner Sci-Fi glow brackets."""
     w, h = size
     sw, sh = w * supersample, h * supersample
-    c = chamfer * supersample
-    bw = max(1, border_width * supersample)
-
-    def oct_pts(inset: int = 0) -> list[tuple[int, int]]:
-        ci = max(1, c - inset // 2)
-        x0, y0, x1, y1 = inset, inset, sw - 1 - inset, sh - 1 - inset
-        return [
-            (x0 + ci, y0),
-            (x1 - ci, y0),
-            (x1, y0 + ci),
-            (x1, y1 - ci),
-            (x1 - ci, y1),
-            (x0 + ci, y1),
-            (x0, y1 - ci),
-            (x0, y0 + ci),
-        ]
+    sr = radius * supersample
+    sbw = supersample
 
     img = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-    pts = oct_pts(0)
-    draw.polygon(pts, fill=fill)
 
-    # Diagonal glass sheen (top-left cyan/white -> bottom-right subtle violet)
+    # Frosted dark glass fill
+    draw.rounded_rectangle([0, 0, sw - 1, sh - 1], radius=sr, fill=fill)
+
+    # Subtle diagonal glass sheen
     sheen = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-    spx = sheen.load()
-    for y in range(sh):
-        for x in range(sw):
-            t = (x / max(1, sw - 1) + y / max(1, sh - 1)) * 0.5
-            if t < 0.45:
-                a = int(38 * (1.0 - t / 0.45))
-                spx[x, y] = (200, 240, 255, a)
-            else:
-                a = int(26 * ((t - 0.45) / 0.55))
-                spx[x, y] = (167, 139, 250, a)
+    sd = ImageDraw.Draw(sheen)
+    for y in range(sh // 2):
+        a = int(26 * (1.0 - y / max(1, sh // 2)) ** 1.5)
+        sd.line([(0, y), (sw, y)], fill=(255, 255, 255, a))
     mask = Image.new("L", (sw, sh), 0)
-    ImageDraw.Draw(mask).polygon(pts, fill=255)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, sw - 1, sh - 1], radius=sr, fill=255)
     sheen.putalpha(Image.composite(sheen.split()[3], Image.new("L", (sw, sh), 0), mask))
     img = Image.alpha_composite(img, sheen)
 
-    # Optional inner glow
-    if inner_glow is not None:
-        glow_l = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-        gd = ImageDraw.Draw(glow_l)
-        in_pts = oct_pts(bw * 2)
-        gd.polygon(in_pts, outline=inner_glow, width=bw * 2)
-        img = Image.alpha_composite(img, glow_l)
+    # Base border (solid or Aurora Cyan->Purple gradient)
+    if aurora_border:
+        grad = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
+        for y in range(sh):
+            for x in range(sw):
+                t = (x / max(1, sw - 1) + y / max(1, sh - 1)) * 0.5
+                r = int(34 * (1 - t) + 192 * t)
+                g = int(211 * (1 - t) + 132 * t)
+                b = int(238 * (1 - t) + 252 * t)
+                grad.putpixel((x, y), (r, g, b, 245))
+        bmask = Image.new("L", (sw, sh), 0)
+        ImageDraw.Draw(bmask).rounded_rectangle([0, 0, sw - 1, sh - 1], radius=sr, outline=255, width=sbw * 2)
+        grad.putalpha(Image.composite(grad.split()[3], Image.new("L", (sw, sh), 0), bmask))
+        img = Image.alpha_composite(img, grad)
+    else:
+        bl = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
+        ImageDraw.Draw(bl).rounded_rectangle([0, 0, sw - 1, sh - 1], radius=sr, outline=border, width=sbw)
+        img = Image.alpha_composite(img, bl)
 
-    # Dual-tone beveled border (top-left cyan/light, bottom-right violet)
-    rim = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
-    rd = ImageDraw.Draw(rim)
-    # Top-left edges: 7->0->1->2
-    for a_i, b_i in [(7, 0), (0, 1), (1, 2), (6, 7)]:
-        rd.line([pts[a_i], pts[b_i]], fill=border_tl, width=bw)
-    # Bottom-right edges: 2->3->4->5->6
-    for a_i, b_i in [(2, 3), (3, 4), (4, 5), (5, 6)]:
-        rd.line([pts[a_i], pts[b_i]], fill=border_br, width=bw)
-    img = Image.alpha_composite(img, rim)
+    # 4-Corner luminous L-brackets (Corner-Glow Glass signature)
+    cl = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
+    cd = ImageDraw.Draw(cl)
+    arm = max(sbw * 3, int(min(sw, sh) * 0.24))
+    inset = sbw
+    bw = max(sbw, int(sbw * 1.4))
 
+    # Top-left (Cyan)
+    cd.line([(inset, inset), (inset + arm, inset)], fill=corner_tl, width=bw)
+    cd.line([(inset, inset), (inset, inset + arm)], fill=corner_tl, width=bw)
+    # Top-right (Cyan-Indigo blend)
+    c_mid = (
+        (corner_tl[0] + corner_br[0]) // 2,
+        (corner_tl[1] + corner_br[1]) // 2,
+        (corner_tl[2] + corner_br[2]) // 2,
+        min(255, (corner_tl[3] + corner_br[3]) // 2),
+    )
+    cd.line([(sw - 1 - inset - arm, inset), (sw - 1 - inset, inset)], fill=c_mid, width=bw)
+    cd.line([(sw - 1 - inset, inset), (sw - 1 - inset, inset + arm)], fill=c_mid, width=bw)
+    # Bottom-left (Cyan-Indigo blend)
+    cd.line([(inset, sh - 1 - inset), (inset + arm, sh - 1 - inset)], fill=c_mid, width=bw)
+    cd.line([(inset, sh - 1 - inset - arm), (inset, sh - 1 - inset)], fill=c_mid, width=bw)
+    # Bottom-right (Neon Purple)
+    cd.line([(sw - 1 - inset - arm, sh - 1 - inset), (sw - 1 - inset, sh - 1 - inset)], fill=corner_br, width=bw)
+    cd.line([(sw - 1 - inset, sh - 1 - inset - arm), (sw - 1 - inset, sh - 1 - inset)], fill=corner_br, width=bw)
+
+    img = Image.alpha_composite(img, cl)
     return img.resize((w, h), Image.Resampling.LANCZOS)
 
 
 def generate_container_slots() -> None:
-    """Generate Beveled Cyan-Violet Glass Inventory & Container slot textures."""
-    slot_normal = draw_beveled_glass(
+    """Generate Corner-Glow Glass Inventory, Chest, Crafting, and Furnace slots."""
+    slot_normal = draw_corner_glow_slot(
         size=(24, 24),
-        chamfer=4,
-        fill=(12, 16, 32, 142),
-        border_tl=(125, 211, 252, 115),
-        border_br=(167, 139, 250, 105),
+        radius=4,
+        fill=(10, 16, 30, 138),
+        border=(255, 255, 255, 42),
+        corner_tl=(125, 211, 252, 165),
+        corner_br=(192, 132, 252, 155),
     )
-    slot_invert = draw_beveled_glass(
+    slot_invert = draw_corner_glow_slot(
         size=(24, 24),
-        chamfer=4,
-        fill=(56, 189, 248, 72),
-        border_tl=(186, 230, 253, 240),
-        border_br=(192, 132, 252, 230),
-        inner_glow=(99, 102, 241, 75),
+        radius=4,
+        fill=(45, 35, 85, 115),
+        border=(125, 211, 252, 200),
+        corner_tl=(56, 189, 248, 250),
+        corner_br=(216, 180, 254, 250),
+        aurora_border=True,
     )
-    slot_lock = draw_beveled_glass(
+    slot_lock = draw_corner_glow_slot(
         size=(24, 24),
-        chamfer=4,
-        fill=(15, 23, 42, 78),
-        border_tl=(255, 255, 255, 42),
-        border_br=(148, 163, 184, 38),
+        radius=4,
+        fill=(15, 23, 42, 72),
+        border=(255, 255, 255, 22),
+        corner_tl=(148, 163, 184, 70),
+        corner_br=(148, 163, 184, 70),
     )
-    slot_red = draw_beveled_glass(
+    slot_red = draw_corner_glow_slot(
         size=(24, 24),
-        chamfer=4,
-        fill=(136, 19, 55, 145),
-        border_tl=(251, 113, 133, 230),
-        border_br=(225, 29, 72, 215),
+        radius=4,
+        fill=(127, 29, 29, 135),
+        border=GLASS_BORDER_RED,
+        corner_tl=(254, 202, 202, 240),
+        corner_br=(248, 113, 113, 240),
     )
-    slot_highlight = draw_beveled_glass(
+    slot_highlight = draw_corner_glow_slot(
         size=(24, 24),
-        chamfer=4,
-        fill=(99, 102, 241, 64),
-        border_tl=(125, 211, 252, 255),
-        border_br=(192, 132, 252, 255),
-        inner_glow=(56, 189, 248, 95),
-        border_width=2,
+        radius=4,
+        fill=(56, 189, 248, 52),
+        border=(186, 230, 253, 240),
+        corner_tl=(186, 230, 253, 255),
+        corner_br=(233, 213, 255, 255),
+        aurora_border=True,
     )
 
     for name in ["cell_image", "cell_image_normal", "item_cell"]:
@@ -530,204 +542,188 @@ def generate_container_slots() -> None:
     save_tex(slot_highlight, "highlight_slot", nineslice=5)
 
 
-def draw_crystal_gem(
-    size: int,
-    palette: dict[str, tuple[int, int, int, int]],
-    mode: str = "full",
-    shape: str = "diamond",
-    supersample: int = 4,
+def draw_neon_segment(
+    mode: str,
+    color_main: tuple[int, int, int],
+    color_core: tuple[int, int, int],
+    slant_right: bool = True,
+    size: int = 36,
 ) -> Image.Image:
     """
-    Draw a crisp faceted Crystal Gem icon (18x18) for Health, Armor, or Hunger.
-    mode: 'bg' | 'full' | 'half'
-    shape: 'diamond' (Ruby Health) | 'hex' (Ice Armor) | 'kite' (Amber Hunger)
+    Draw a 4x HD (36x36 -> renders cleanly into 9x9 logical HUD slot)
+    Sci-Fi Neon Energy Segment for Health, Armor, or Hunger.
+    mode: 'bg' (empty glass pod), 'full' (lit neon energy cell), 'half' (half-lit cell).
     """
-    s = size * supersample
+    s = size * 2  # 72x72 supersampled
     img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    cx, cy = s // 2, s // 2
-    m = 3 * supersample
 
-    if shape == "diamond":
-        outer = [(cx, m), (s - m, cy), (cx, s - m), (m, cy)]
-        inner = [(cx, m + 9), (s - m - 9, cy), (cx, s - m - 9), (m + 9, cy)]
-    elif shape == "hex":
-        # Faceted vertical crystal shield/prism
+    # Slanted parallelogram coordinates (futuristic energy cell)
+    slant = 12 if slant_right else -12
+    pad_y = 14
+    pad_x = 10
+    if slant_right:
         outer = [
-            (cx, m),
-            (s - m, cy - 8),
-            (s - m, cy + 8),
-            (cx, s - m),
-            (m, cy + 8),
-            (m, cy - 8),
+            (pad_x + slant, pad_y),
+            (s - pad_x, pad_y),
+            (s - pad_x - slant, s - pad_y),
+            (pad_x, s - pad_y),
         ]
         inner = [
-            (cx, m + 9),
-            (s - m - 9, cy - 5),
-            (s - m - 9, cy + 5),
-            (cx, s - m - 9),
-            (m + 9, cy + 5),
-            (m + 9, cy - 5),
+            (pad_x + slant + 5, pad_y + 6),
+            (s - pad_x - 6, pad_y + 6),
+            (s - pad_x - slant - 5, s - pad_y - 6),
+            (pad_x + 6, s - pad_y - 6),
         ]
-    else:  # kite / amber crystal
-        outer = [(cx, m), (s - m - 2, cy - 4), (cx, s - m), (m + 2, cy - 4)]
-        inner = [(cx, m + 9), (s - m - 10, cy - 4), (cx, s - m - 10), (m + 10, cy - 4)]
+    else:
+        outer = [
+            (pad_x, pad_y),
+            (s - pad_x + slant, pad_y),
+            (s - pad_x, s - pad_y),
+            (pad_x - slant, s - pad_y),
+        ]
+        inner = [
+            (pad_x + 6, pad_y + 6),
+            (s - pad_x + slant - 5, pad_y + 6),
+            (s - pad_x - 6, s - pad_y - 6),
+            (pad_x - slant + 5, s - pad_y - 6),
+        ]
 
     if mode == "bg":
-        draw.polygon(outer, fill=(10, 15, 28, 165), outline=(255, 255, 255, 95), width=supersample)
-        draw.polygon(inner, fill=(15, 23, 42, 120), outline=(255, 255, 255, 45), width=max(1, supersample // 2))
+        draw = ImageDraw.Draw(img)
+        draw.polygon(outer, fill=(10, 16, 30, 168), outline=(255, 255, 255, 85))
+        # Subtle inner cavity
+        draw.polygon(inner, fill=(6, 10, 20, 130))
         return img.resize((size, size), Image.Resampling.LANCZOS)
 
-    # Full or half crystal facets
-    # Base body
-    draw.polygon(outer, fill=palette["mid"])
+    # Outer neon bloom
+    glow = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    gd.polygon(outer, fill=(color_main[0], color_main[1], color_main[2], 145))
+    glow = glow.filter(ImageFilter.GaussianBlur(radius=6))
 
-    # 4 crystalline light facets meeting at center
-    if shape == "hex":
-        draw.polygon([outer[0], outer[1], (cx, cy)], fill=palette["light"])
-        draw.polygon([outer[0], (cx, cy), outer[5]], fill=palette["spec"])
-        draw.polygon([outer[1], outer[2], (cx, cy)], fill=palette["mid"])
-        draw.polygon([outer[2], outer[3], (cx, cy)], fill=palette["dark"])
-        draw.polygon([outer[3], outer[4], (cx, cy)], fill=palette["deep"])
-        draw.polygon([outer[4], outer[5], (cx, cy)], fill=palette["mid"])
-    else:
-        draw.polygon([outer[0], (cx, cy), outer[3]], fill=palette["spec"])
-        draw.polygon([outer[0], outer[1], (cx, cy)], fill=palette["light"])
-        draw.polygon([outer[1], outer[2], (cx, cy)], fill=palette["dark"])
-        draw.polygon([outer[2], outer[3], (cx, cy)], fill=palette["deep"])
+    # Solid neon core cell
+    cell = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    cd = ImageDraw.Draw(cell)
+    cd.polygon(outer, fill=(color_main[0], color_main[1], color_main[2], 235), outline=(255, 255, 255, 210))
+    cd.polygon(inner, fill=(color_core[0], color_core[1], color_core[2], 245))
 
-    # Inner table facet highlight
-    draw.polygon(inner, fill=palette["core"], outline=palette["rim"], width=max(1, supersample // 2))
-    # Crisp outer crystal rim
-    draw.polygon(outer, outline=palette["rim"], width=supersample)
+    # Glossy top highlight strip inside the energy cell
+    mid_y = (pad_y + 6 + s - pad_y - 6) // 2
+    cd.line([(inner[0][0] + 4, pad_y + 10), (inner[1][0] - 4, pad_y + 10)], fill=(255, 255, 255, 220), width=4)
+    cd.line([(inner[0][0] + 2, mid_y), (inner[1][0] - 8, mid_y)], fill=(255, 255, 255, 70), width=2)
 
-    # Tiny white sparkle dot at top-left facet
-    sp_r = max(2, supersample)
-    draw.ellipse([cx - 10, cy - 12, cx - 10 + sp_r * 2, cy - 12 + sp_r * 2], fill=(255, 255, 255, 235))
+    combined = Image.alpha_composite(glow, cell)
 
     if mode == "half":
-        # Mask right half away cleanly
-        clear_right = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-        left_part = img.crop((0, 0, cx, s))
-        clear_right.paste(left_part, (0, 0))
-        img = clear_right
+        # Keep lit half (left half for Health/Armor, right half for Hunger)
+        mask = Image.new("L", (s, s), 0)
+        md = ImageDraw.Draw(mask)
+        if slant_right:
+            md.rectangle([0, 0, s // 2, s], fill=255)
+        else:
+            md.rectangle([s // 2, 0, s, s], fill=255)
+        empty = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+        combined = Image.composite(combined, empty, mask)
 
-    return img.resize((size, size), Image.Resampling.LANCZOS)
+    return combined.resize((size, size), Image.Resampling.LANCZOS)
 
 
 def generate_hud_assets() -> None:
-    """
-    Generate Beveled Cyan-Violet Hotbar, Segmented Cyan-to-Violet XP bar,
-    Crosshair, and 18x18 Crystal Gem icons (Ruby Health, Ice Armor, Amber Hunger).
-    """
-    # Hotbar slots (2x crisp: 40x44, Bedrock scales cleanly into 20x22)
+    """Generate Corner-Glow Glass Hotbar, Aurora XP Tube, Neon Segment Health/Armor/Hunger, and Crosshair."""
+    # Hotbar slots (2x HD: 40x44, vanilla aspect 20x22) with Corner-Glow Glass aesthetic
     for i in range(9):
         slot = Image.new("RGBA", (40, 44), (0, 0, 0, 0))
         d = ImageDraw.Draw(slot)
-        # Chamfered outer corners on slot 0 (left) and slot 8 (right)
-        if i == 0:
-            poly = [(6, 2), (39, 2), (39, 41), (6, 41), (1, 36), (1, 7)]
-        elif i == 8:
-            poly = [(0, 2), (33, 2), (38, 7), (38, 36), (33, 41), (0, 41)]
-        else:
-            poly = [(0, 2), (39, 2), (39, 41), (0, 41)]
-
-        d.polygon(poly, fill=(12, 17, 34, 152))
-
-        # Subtle vertical glass sheen
-        for y in range(4, 22):
-            a = int(28 * (1.0 - (y - 4) / 18.0))
-            x_l = 4 if i == 0 else 0
-            x_r = 35 if i == 8 else 39
-            d.line([(x_l, y), (x_r, y)], fill=(186, 230, 253, a))
-
-        # Top cyan-tinted rim & bottom violet-tinted rim
-        t_prog = i / 8.0
-        top_r = int(125 * (1 - t_prog) + 192 * t_prog)
-        top_g = int(211 * (1 - t_prog) + 132 * t_prog)
-        top_b = int(252 * (1 - t_prog) + 252 * t_prog)
-        x_start = 6 if i == 0 else 0
-        x_end = 33 if i == 8 else 39
-        d.line([(x_start, 2), (x_end, 2)], fill=(top_r, top_g, top_b, 170), width=2)
-        d.line([(x_start, 41), (x_end, 41)], fill=(167, 139, 250, 125), width=2)
-
-        if i == 0:
-            d.line([(6, 2), (1, 7), (1, 36), (6, 41)], fill=(125, 211, 252, 165), width=2)
-        if i == 8:
-            d.line([(33, 2), (38, 7), (38, 36), (33, 41)], fill=(192, 132, 252, 165), width=2)
-
-        # Faceted crystal divider between slots
+        # Deep frosted glass dock
+        d.rectangle([0, 2, 39, 41], fill=(10, 16, 32, 152))
+        # Subtle Aurora-tinted top specular edge
+        t = i / 8.0
+        top_r = int(125 * (1 - t) + 192 * t)
+        top_g = int(211 * (1 - t) + 132 * t)
+        top_b = int(252 * (1 - t) + 252 * t)
+        d.line([(0, 2), (39, 2)], fill=(top_r, top_g, top_b, 145), width=2)
+        d.line([(0, 4), (39, 4)], fill=(255, 255, 255, 34), width=1)
+        d.line([(0, 41), (39, 41)], fill=(255, 255, 255, 65), width=1)
+        # Corner-glow micro ticks inside each slot
+        d.line([(3, 6), (8, 6)], fill=(125, 211, 252, 110), width=1)
+        d.line([(3, 6), (3, 11)], fill=(125, 211, 252, 110), width=1)
+        d.line([(31, 37), (36, 37)], fill=(192, 132, 252, 110), width=1)
+        d.line([(36, 32), (36, 37)], fill=(192, 132, 252, 110), width=1)
+        # Crisp divider between slots
         if i > 0:
-            d.line([(0, 8), (0, 35)], fill=(255, 255, 255, 48), width=1)
-            d.line([(1, 12), (1, 31)], fill=(125, 211, 252, 32), width=1)
+            d.line([(0, 8), (0, 35)], fill=(255, 255, 255, 42), width=1)
         save_tex(slot, f"hotbar_{i}")
 
-    # Transparent end caps (chamfered corners are drawn cleanly on slot 0 and 8)
     cap = Image.new("RGBA", (2, 44), (0, 0, 0, 0))
+    cd = ImageDraw.Draw(cap)
+    cd.rectangle([0, 3, 1, 40], fill=(125, 211, 252, 135))
     save_tex(cap, "hotbar_start_cap")
-    save_tex(cap, "hotbar_end_cap")
+    cap_end = Image.new("RGBA", (2, 44), (0, 0, 0, 0))
+    ImageDraw.Draw(cap_end).rectangle([0, 3, 1, 40], fill=(192, 132, 252, 135))
+    save_tex(cap_end, "hotbar_end_cap")
 
-    # Selected hotbar slot (48x48 glowing Cyan -> Violet beveled crystal frame)
-    selected = draw_beveled_glass(
+    # Selected hotbar slot (48x48 2x HD — Aurora Cyan->Purple Corner-Glow Frame)
+    selected = draw_corner_glow_slot(
         size=(48, 48),
-        chamfer=7,
-        fill=(99, 102, 241, 54),
-        border_tl=(125, 211, 252, 255),
-        border_br=(192, 132, 252, 255),
-        inner_glow=(56, 189, 248, 120),
-        border_width=2,
+        radius=8,
+        fill=(56, 189, 248, 48),
+        border=(186, 230, 253, 250),
+        corner_tl=(186, 230, 253, 255),
+        corner_br=(233, 213, 255, 255),
+        aurora_border=True,
+        supersample=2,
     )
     save_tex(selected, "selected_hotbar_slot")
 
-    # Segmented Cyan -> Violet XP Bar (364x10 for crisp 2x scaling)
+    # Aurora Neon Tube XP Bar (364x10 — 2x HD of vanilla 182x5)
     xp_w, xp_h = 364, 10
     xp_empty = Image.new("RGBA", (xp_w, xp_h), (0, 0, 0, 0))
     xd = ImageDraw.Draw(xp_empty)
-    # Beveled dark glass track
-    track_pts = [(4, 1), (xp_w - 5, 1), (xp_w - 1, 5), (xp_w - 5, xp_h - 2), (4, xp_h - 2), (1, 5)]
-    xd.polygon(track_pts, fill=(10, 15, 30, 175), outline=(148, 163, 184, 125))
-    # Subtle segment dividers (10 segments)
-    for seg in range(1, 10):
-        sx = int(seg * xp_w / 10)
-        xd.line([(sx, 2), (sx, xp_h - 3)], fill=(255, 255, 255, 55), width=2)
+    xd.rounded_rectangle([0, 0, xp_w - 1, xp_h - 1], radius=5, fill=(10, 16, 30, 170), outline=(255, 255, 255, 92), width=1)
+    # Subtle glass tube inner reflection
+    xd.line([(6, 2), (xp_w - 7, 2)], fill=(255, 255, 255, 42), width=1)
     save_tex(xp_empty, "experiencebarempty")
 
     xp_full = Image.new("RGBA", (xp_w, xp_h), (0, 0, 0, 0))
-    for x in range(3, xp_w - 3):
+    for x in range(xp_w):
         t = x / max(1, xp_w - 1)
-        # Cyan (#38BDF8) -> Indigo (#818CF8) -> Violet (#C084FC)
+        # Aurora gradient: Cyan (#22D3EE) -> Indigo (#6366F1) -> Neon Purple (#C084FC)
         if t < 0.5:
             k = t * 2.0
-            r = int(56 * (1 - k) + 129 * k)
-            g = int(189 * (1 - k) + 140 * k)
-            b = int(248 * (1 - k) + 248 * k)
+            r = int(34 * (1 - k) + 99 * k)
+            g = int(211 * (1 - k) + 102 * k)
+            b = int(238 * (1 - k) + 241 * k)
         else:
             k = (t - 0.5) * 2.0
-            r = int(129 * (1 - k) + 192 * k)
-            g = int(140 * (1 - k) + 132 * k)
-            b = int(248 * (1 - k) + 252 * k)
-        for y in range(2, xp_h - 2):
+            r = int(99 * (1 - k) + 192 * k)
+            g = int(102 * (1 - k) + 132 * k)
+            b = int(241 * (1 - k) + 252 * k)
+        for y in range(1, xp_h - 1):
             if y == 2:
-                col = (min(255, r + 65), min(255, g + 55), min(255, b + 35), 248)
-            elif y == xp_h - 3:
-                col = (int(r * 0.75), int(g * 0.75), int(b * 0.85), 230)
+                # Luminous white-tinted neon core highlight
+                xp_full.putpixel((x, y), (min(255, r + 95), min(255, g + 85), min(255, b + 65), 255))
+            elif y in (3, 4, 5):
+                xp_full.putpixel((x, y), (min(255, r + 35), min(255, g + 25), min(255, b + 20), 250))
             else:
-                col = (r, g, b, 245)
-            xp_full.putpixel((x, y), col)
-    # Crisp dark-glass segment notches over the filled bar
-    xfd = ImageDraw.Draw(xp_full)
-    for seg in range(1, 10):
-        sx = int(seg * xp_w / 10)
-        xfd.line([(sx, 2), (sx, xp_h - 3)], fill=(12, 16, 32, 160), width=2)
+                xp_full.putpixel((x, y), (r, g, b, 215))
+    # Clip XP fill to rounded pill shape
+    xp_mask = Image.new("L", (xp_w, xp_h), 0)
+    ImageDraw.Draw(xp_mask).rounded_rectangle([1, 1, xp_w - 2, xp_h - 2], radius=4, fill=255)
+    xp_full.putalpha(Image.composite(xp_full.split()[3], Image.new("L", (xp_w, xp_h), 0), xp_mask))
     save_tex(xp_full, "experiencebarfull")
 
+    # Subtle glowing segment notches for XP nub
     xp_nub = Image.new("RGBA", (xp_w, xp_h), (0, 0, 0, 0))
+    nd = ImageDraw.Draw(xp_nub)
+    for seg in range(1, 10):
+        sx = int(xp_w * (seg / 10.0))
+        nd.line([(sx, 2), (sx, xp_h - 3)], fill=(255, 255, 255, 48), width=1)
     save_tex(xp_nub, "experiencenub")
 
-    # Crisp Modern Crosshair (16x16)
+    # Crisp Aurora Crosshair (16x16)
     cross = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     crd = ImageDraw.Draw(cross)
-    halo = (15, 23, 42, 145)
+    halo = (10, 16, 30, 155)
     fg = (240, 249, 255, 235)
     for x in [3, 4, 5, 10, 11, 12]:
         crd.point((x, 7), fill=halo)
@@ -737,51 +733,23 @@ def generate_hud_assets() -> None:
         crd.point((7, y), fill=halo)
         crd.point((9, y), fill=halo)
         crd.point((8, y), fill=fg)
-    crd.point((8, 8), fill=(192, 132, 252, 245))
+    crd.point((8, 8), fill=(192, 132, 252, 255))
     save_tex(cross, "cross_hair")
 
-    # 18x18 Crystal Gem Icons:
-    # 1) Ruby Health Crystals (Diamond)
-    ruby_palette = {
-        "spec": (255, 228, 236, 255),
-        "light": (251, 113, 133, 255),
-        "mid": (244, 63, 94, 255),
-        "dark": (190, 18, 60, 255),
-        "deep": (136, 19, 55, 255),
-        "core": (253, 164, 175, 190),
-        "rim": (255, 205, 215, 245),
-    }
-    save_tex(draw_crystal_gem(18, ruby_palette, "bg", "diamond"), "heart_background")
-    save_tex(draw_crystal_gem(18, ruby_palette, "full", "diamond"), "heart_new")
-    save_tex(draw_crystal_gem(18, ruby_palette, "half", "diamond"), "heart_half")
+    # Sci-Fi Neon Segment HEALTH (Crimson-Rose Neon, slant right)
+    save_tex(draw_neon_segment("bg", (255, 46, 99), (255, 138, 168), slant_right=True), "heart_background")
+    save_tex(draw_neon_segment("full", (255, 46, 99), (255, 150, 178), slant_right=True), "heart_new")
+    save_tex(draw_neon_segment("half", (255, 46, 99), (255, 150, 178), slant_right=True), "heart_half")
 
-    # 2) Ice-Crystal Armor Gems (Hexagon Prism)
-    ice_palette = {
-        "spec": (240, 249, 255, 255),
-        "light": (125, 211, 252, 255),
-        "mid": (56, 189, 248, 255),
-        "dark": (14, 116, 144, 255),
-        "deep": (22, 78, 99, 255),
-        "core": (186, 230, 253, 195),
-        "rim": (224, 242, 254, 245),
-    }
-    save_tex(draw_crystal_gem(18, ice_palette, "bg", "hex"), "armor_empty")
-    save_tex(draw_crystal_gem(18, ice_palette, "full", "hex"), "armor_full")
-    save_tex(draw_crystal_gem(18, ice_palette, "half", "hex"), "armor_half")
+    # Sci-Fi Neon Segment ARMOR (Electric Cyan Neon, slant right)
+    save_tex(draw_neon_segment("bg", (0, 212, 255), (186, 230, 253), slant_right=True), "armor_empty")
+    save_tex(draw_neon_segment("full", (14, 195, 255), (186, 240, 255), slant_right=True), "armor_full")
+    save_tex(draw_neon_segment("half", (14, 195, 255), (186, 240, 255), slant_right=True), "armor_half")
 
-    # 3) Amber Hunger Crystals (Kite Gem)
-    amber_palette = {
-        "spec": (254, 243, 199, 255),
-        "light": (251, 191, 36, 255),
-        "mid": (245, 158, 11, 255),
-        "dark": (180, 83, 9, 255),
-        "deep": (120, 53, 15, 255),
-        "core": (253, 230, 138, 190),
-        "rim": (254, 243, 199, 245),
-    }
-    save_tex(draw_crystal_gem(18, amber_palette, "bg", "kite"), "hunger_background")
-    save_tex(draw_crystal_gem(18, amber_palette, "full", "kite"), "hunger_full")
-    save_tex(draw_crystal_gem(18, amber_palette, "half", "kite"), "hunger_half")
+    # Sci-Fi Neon Segment HUNGER (Amber-Gold Neon, mirrored slant left for HUD symmetry!)
+    save_tex(draw_neon_segment("bg", (255, 159, 28), (253, 230, 138), slant_right=False), "hunger_background")
+    save_tex(draw_neon_segment("full", (255, 159, 28), (254, 240, 138), slant_right=False), "hunger_full")
+    save_tex(draw_neon_segment("half", (255, 159, 28), (254, 240, 138), slant_right=False), "hunger_half")
 
 
 def generate_pack_icon() -> None:

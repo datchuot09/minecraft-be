@@ -13,11 +13,11 @@ Resource Pack thay đổi toàn diện **UI/UX** cho **Minecraft Bedrock Edition
   1. **Crystal Frosted Glass** *(Mặc định)*: Cân bằng hoàn hảo giữa độ trong suốt và độ dễ đọc.
   2. **Dark Smoked Glass**: Kính khói tối, độ tương phản cao (phù hợp khi chơi ban ngày/vùng tuyết sáng).
   3. **Ultra Clear Glass**: Siêu trong suốt, tối ưu tầm nhìn thế giới khi mở Pause/Inventory/Chat.
-- **HUD trong game được làm mới hoàn toàn**:
-  - **Hotbar & Ô chứa đồ kính vát góc (Beveled Glass)** với viền hai tông màu Xanh-Tím (`Cyan → Violet`) và khung chọn phát sáng nổi bật (`selected_hotbar_slot`, `highlight_slot`).
-  - **Thanh XP chia 10 đốt gradient Cyan → Indigo → Violet** sắc nét.
-  - **Biểu tượng Tinh thể / Pha lê (Crystal Gems 18x18)**: Tinh thể **Ruby** (Máu), Tinh thể **Băng lục giác** (Giáp), Tinh thể **Hổ phách** (Đói) và Crosshair tối giản chống chói.
-  - **Khung Chat & Tọa độ (Coordinates)** dạng thẻ kính bo tròn (`glass_pill` / `glass_card`) dễ đọc hơn hẳn khung đen mặc định.
+- **HUD trong game được làm mới hoàn toàn (Neon Sci-Fi + Aurora)**:
+  - **Máu, Giáp & Đói dạng Neon Sci-Fi Segments (4x HD)**: Các vạch năng lượng nghiêng phát sáng đối xứng (Máu đỏ hồng neon, Giáp xanh cyan, Đói hổ phách vàng) thay thế hoàn toàn biểu tượng cổ điển.
+  - **Thanh XP dạng ống phát sáng Aurora (2x HD)**: Gradient **Xanh Cyan → Chàm → Tím Neon** có vạch chia mức tinh tế và số level ánh tím lavender.
+  - **Ô chứa đồ & Hotbar kiểu Corner-Glow Glass**: Nền kính mờ sâu có 4 góc sáng chữ L (Cyan → Tím) và khung chọn/hover viền gradient Aurora nổi bật (`selected_hotbar_slot`, `highlight_slot`).
+  - **Khung Chat, Crosshair & Tọa độ (Coordinates)** dạng thẻ kính bo tròn (`glass_pill` / `glass_card`) dễ đọc trên mọi loại địa hình.
 - **Màn hình chính, Menu tạm dừng, Kho đồ & Cài đặt**:
   - **Start Screen**: Thẻ menu kính nổi trên nền panorama 3D cùng dải ánh sáng cyan và badge phiên bản.
   - **Pause Screen**: Nền mờ nhẹ giữ nguyên tầm nhìn thế giới phía sau.

@@ -354,15 +354,15 @@ def main() -> None:
     d = ImageDraw.Draw(canvas)
     draw_text_shadow(d, (W // 2, p4_y + 88), "Diamond Pickaxe", f_sm_b, anchor="mm")
 
-    # Armor (Ice Crystals), Health (Ruby Crystals), and Hunger (Amber Crystals)
+    # Armor, Health (left) & Hunger (right) — 4x HD Neon Sci-Fi Segments
     hud_cx = W // 2
     bar_w = 9 * 52
     left_bar = hud_cx - bar_w // 2
-    right_bar = left_bar + bar_w
+    right_bar = hud_cx + bar_w // 2
 
+    armor_empty = Image.open(UI_TEX / "armor_empty.png").convert("RGBA").resize((22, 22), Image.Resampling.LANCZOS)
     armor_full = Image.open(UI_TEX / "armor_full.png").convert("RGBA").resize((22, 22), Image.Resampling.LANCZOS)
     armor_half = Image.open(UI_TEX / "armor_half.png").convert("RGBA").resize((22, 22), Image.Resampling.LANCZOS)
-    armor_empty = Image.open(UI_TEX / "armor_empty.png").convert("RGBA").resize((22, 22), Image.Resampling.LANCZOS)
     heart_bg = Image.open(UI_TEX / "heart_background.png").convert("RGBA").resize((22, 22), Image.Resampling.LANCZOS)
     heart_full = Image.open(UI_TEX / "heart_new.png").convert("RGBA").resize((22, 22), Image.Resampling.LANCZOS)
     heart_half = Image.open(UI_TEX / "heart_half.png").convert("RGBA").resize((22, 22), Image.Resampling.LANCZOS)
@@ -371,32 +371,40 @@ def main() -> None:
     hunger_half = Image.open(UI_TEX / "hunger_half.png").convert("RGBA").resize((22, 22), Image.Resampling.LANCZOS)
 
     for i in range(10):
-        ax = left_bar + i * 21
-        canvas.alpha_composite(armor_full if i < 7 else armor_half if i == 7 else armor_empty, (ax, p4_y + 102))
-        canvas.alpha_composite(heart_bg, (ax, p4_y + 126))
-        if i < 8:
-            canvas.alpha_composite(heart_full, (ax, p4_y + 126))
-        elif i == 8:
-            canvas.alpha_composite(heart_half, (ax, p4_y + 126))
-
-        # Hunger bar on the right side (fills right-to-left like Minecraft)
-        hx = right_bar - 22 - i * 21
-        canvas.alpha_composite(hunger_bg, (hx, p4_y + 126))
+        # Left side: Armor (top) & Health (bottom)
+        ax = left_bar + i * 20
+        canvas.alpha_composite(armor_empty, (ax, p4_y + 104))
         if i < 7:
-            canvas.alpha_composite(hunger_full, (hx, p4_y + 126))
+            canvas.alpha_composite(armor_full, (ax, p4_y + 104))
         elif i == 7:
-            canvas.alpha_composite(hunger_half, (hx, p4_y + 126))
+            canvas.alpha_composite(armor_half, (ax, p4_y + 104))
 
-    # Segmented Cyan -> Violet XP Bar
-    xp_empty = Image.open(UI_TEX / "experiencebarempty.png").convert("RGBA").resize((bar_w, 14), Image.Resampling.LANCZOS)
-    xp_full = Image.open(UI_TEX / "experiencebarfull.png").convert("RGBA").resize((bar_w, 14), Image.Resampling.LANCZOS)
-    canvas.alpha_composite(xp_empty, (left_bar, p4_y + 154))
-    xp_crop = xp_full.crop((0, 0, int(bar_w * 0.74), 14))
-    canvas.alpha_composite(xp_crop, (left_bar, p4_y + 154))
+        canvas.alpha_composite(heart_bg, (ax, p4_y + 128))
+        if i < 8:
+            canvas.alpha_composite(heart_full, (ax, p4_y + 128))
+        elif i == 8:
+            canvas.alpha_composite(heart_half, (ax, p4_y + 128))
+
+        # Right side: Hunger (mirrored right-to-left)
+        hx = right_bar - (i + 1) * 20
+        canvas.alpha_composite(hunger_bg, (hx, p4_y + 128))
+        if i < 7:
+            canvas.alpha_composite(hunger_full, (hx, p4_y + 128))
+        elif i == 7:
+            canvas.alpha_composite(hunger_half, (hx, p4_y + 128))
+
+    # Aurora Neon Tube XP Bar (real experiencebarempty + experiencebarfull + experiencenub)
+    xp_empty = Image.open(UI_TEX / "experiencebarempty.png").convert("RGBA").resize((bar_w, 13), Image.Resampling.LANCZOS)
+    xp_full = Image.open(UI_TEX / "experiencebarfull.png").convert("RGBA").resize((bar_w, 13), Image.Resampling.LANCZOS)
+    xp_nub = Image.open(UI_TEX / "experiencenub.png").convert("RGBA").resize((bar_w, 13), Image.Resampling.LANCZOS)
+    canvas.alpha_composite(xp_empty, (left_bar, p4_y + 155))
+    xp_crop = xp_full.crop((0, 0, int(bar_w * 0.78), 13))
+    canvas.alpha_composite(xp_crop, (left_bar, p4_y + 155))
+    canvas.alpha_composite(xp_nub, (left_bar, p4_y + 155))
     d = ImageDraw.Draw(canvas)
-    draw_text_shadow(d, (hud_cx, p4_y + 141), "42", load_font(21, bold=True), fill=(196, 181, 253, 255), anchor="mm")
+    draw_text_shadow(d, (hud_cx, p4_y + 142), "42", load_font(20, bold=True), fill=(196, 181, 253, 255), anchor="mm")
 
-    # Beveled Cyan-Violet Hotbar (real hotbar_0..8 + selected_hotbar_slot)
+    # Hotbar (real 2x HD hotbar_0..8 + Aurora Corner-Glow selected_hotbar_slot)
     hy = p4_y + 174
     for i in range(9):
         slot_im = Image.open(UI_TEX / f"hotbar_{i}.png").convert("RGBA").resize((52, 56), Image.Resampling.LANCZOS)
@@ -405,13 +413,13 @@ def main() -> None:
     canvas.alpha_composite(sel_im, (left_bar + 2 * 52 - 4, hy - 2))
 
     # Right side HUD summary pill
-    info_pill = render_nineslice("glass_card_dark", 350, 120, alpha_mult=0.78)
-    canvas.alpha_composite(info_pill, (p4_x + p4_w - 372, p4_y + 84))
+    info_pill = render_nineslice("glass_card_dark", 350, 124, alpha_mult=0.78)
+    canvas.alpha_composite(info_pill, (p4_x + p4_w - 372, p4_y + 82))
     d = ImageDraw.Draw(canvas)
-    draw_text_shadow(d, (p4_x + p4_w - 354, p4_y + 102), "Crystal Gems & Beveled Glass", f_btn, fill=(192, 132, 252, 255))
-    draw_text_shadow(d, (p4_x + p4_w - 354, p4_y + 128), "• Tinh thể Ruby (Máu), Băng (Giáp), Hổ phách (Đói)", f_sm)
-    draw_text_shadow(d, (p4_x + p4_w - 354, p4_y + 150), "• Thanh XP chia đốt gradient Cyan → Violet", f_sm)
-    draw_text_shadow(d, (p4_x + p4_w - 354, p4_y + 172), "• Ô đồ & Hotbar kính vát góc Xanh-Tím", f_sm)
+    draw_text_shadow(d, (p4_x + p4_w - 354, p4_y + 100), "Neon Sci-Fi HUD + Aurora", f_btn, fill=(192, 132, 252, 255))
+    draw_text_shadow(d, (p4_x + p4_w - 354, p4_y + 126), "• Máu / Giáp / Đói: Neon Segments HD", f_sm)
+    draw_text_shadow(d, (p4_x + p4_w - 354, p4_y + 148), "• XP Tube: Aurora Cyan → Tím Neon", f_sm)
+    draw_text_shadow(d, (p4_x + p4_w - 354, p4_y + 170), "• Ô đồ: Corner-Glow Glass 4 góc sáng", f_sm)
 
     PREVIEW_OUT.parent.mkdir(parents=True, exist_ok=True)
     canvas.convert("RGB").save(PREVIEW_OUT, "PNG", optimize=True)
